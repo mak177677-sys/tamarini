@@ -1,17 +1,23 @@
 import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { SEED_READINGS } from './data/program';
 
 export interface SetLog { w: string; r: string; done: boolean }
 export interface EntryLog { exKey: string; base: string; alt: boolean; sets: SetLog[] }
 export interface Session { id?: number; date: string; ts: number; day: number; phase: number; deload: boolean; entries: EntryLog[] }
 export interface Draft { day: number; useAlt: Record<string, boolean>; sets: Record<string, SetLog[]>; updated: number }
 export interface Reading { id?: number; date: string; weight?: number; fat?: number; visceral?: number; lean?: number; waist?: number }
+export interface Profile {
+  age?: number; height?: number; goal?: string;
+  wMin?: number; wMax?: number;   // الوزن المستهدف
+  fMin?: number; fMax?: number;   // نسبة الدهون المستهدفة
+  protein?: string;
+}
 export interface Settings {
   phase: 1 | 2;
   startDate: string;      // بداية البرنامج
   phase2Start?: string;   // بداية المرحلة 2
-  kcal: number;
+  kcal?: number;          // السعرات اليومية
+  profile?: Profile;      // بيانات صاحب البرنامج (تُدخل من الإعدادات)
   seeded: boolean;
   coachDismissed?: boolean;
 }
@@ -39,7 +45,7 @@ export const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const DEFAULTS: Settings = { phase: 1, startDate: today(), kcal: 2300, seeded: false };
+const DEFAULTS: Settings = { phase: 1, startDate: today(), seeded: false };
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings');
@@ -56,12 +62,11 @@ export function useSettings(): Settings | undefined {
   });
 }
 
-/** أول تشغيل: حفظ الإعدادات وإدخال قراءات الميزان السابقة */
+/** أول تشغيل: حفظ الإعدادات الافتراضية */
 export async function initDb() {
   await db.transaction('rw', db.kv, db.readings, async () => {
     const s = await getSettings();
     if (!s.seeded) {
-      if ((await db.readings.count()) === 0) await db.readings.bulkAdd(SEED_READINGS);
       await db.kv.put({ k: 'settings', v: { ...s, seeded: true } });
     }
   });

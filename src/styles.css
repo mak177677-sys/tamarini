@@ -251,3 +251,6 @@ details li { margin: 4px 0; }
 
 @media (prefers-reduced-motion: reduce) { .swap-f { transition-duration: .2s; } }
 .compact img { object-fit: cover; }
+.grid2.plain { gap: 0 10px; }
+.grid2.plain > label { background: none; padding: 0; margin: 6px 0; }
+.grid2.plain .field > span { font-size: 13px; min-height: 2.4em; }

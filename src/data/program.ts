@@ -548,19 +548,3 @@ export function imageManifest(): { file: string; name: string }[] {
   }
   return out;
 }
-
-export const PROFILE = {
-  age: 51, height: 183, weight: 104.5, fat: 29.7, visceral: 13,
-  goal: 'قوة وجسم مهيب بدون تضخيم عضلي',
-  targetWeight: '90–93 كغ', targetFat: '15–16%',
-  kcal: 2300, protein: '190–200 غ',
-};
-
-export const SEED_READINGS = [
-  { date: '2026-05-26', weight: 103.2, fat: 28.6, visceral: 13, lean: 73.7 },
-  { date: '2026-09-02', weight: 107.1, fat: 30.3, visceral: 14, lean: 74.6 },
-  { date: '2026-11-07', weight: 107.6, fat: 31.1, visceral: 14, lean: 74.12 },
-  { date: '2026-11-16', weight: 104.9, fat: 29.9, visceral: 13, lean: 73.54 },
-  { date: '2026-11-30', weight: 103.9, fat: 29.4, visceral: 13, lean: 73.31 },
-  { date: '2026-12-07', weight: 104.5, fat: 29.7, visceral: 13, lean: 73.42 },
-];

@@ -1,5 +1,5 @@
 import type { Exercise, Kind } from './data/program';
-import type { EntryLog, Session, Settings, Reading } from './db';
+import type { EntryLog, Session, Settings, Reading, Profile } from './db';
 
 const DAY = 86400000;
 const parseDate = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
@@ -133,3 +133,14 @@ export const dateLabel = (d: string | number) =>
   new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'short', year: typeof d === 'number' ? undefined : 'numeric' })
     .format(typeof d === 'number' ? new Date(d) : new Date(parseDate(d)));
 export const toTime = parseDate;
+
+// —— بيانات صاحب البرنامج ——
+export const rangeTxt = (a?: number, b?: number, u = '') =>
+  a == null && b == null ? '' : a != null && b != null && a !== b ? `${a}–${b}${u}` : `${a ?? b}${u}`;
+export function targets(p?: Profile): Partial<Record<BodyKey, [number, number]>> {
+  const t: Partial<Record<BodyKey, [number, number]>> = {};
+  if (p?.wMin != null || p?.wMax != null) t.weight = [p.wMin ?? p.wMax!, p.wMax ?? p.wMin!];
+  if (p?.fMin != null || p?.fMax != null) t.fat = [p.fMin ?? p.fMax!, p.fMax ?? p.fMin!];
+  return t;
+}
+export const hasProfile = (p?: Profile) => !!p && Object.values(p).some((v) => v !== undefined && v !== '');

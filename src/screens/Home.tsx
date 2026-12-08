@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { DAYS, PROFILE } from '../data/program';
+import { DAYS } from '../data/program';
 import { db, saveSettings, today, type Settings } from '../db';
-import { dateLabel, nextDay, phaseCtx, rx } from '../logic';
+import { dateLabel, hasProfile, nextDay, phaseCtx, rangeTxt, rx } from '../logic';
 
 export function Home({ settings, go, saved }: { settings: Settings; go: (h: string) => void; saved: boolean }) {
   const sessions = useLiveQuery(() => db.sessions.orderBy('ts').toArray(), []);
@@ -84,15 +84,23 @@ export function Home({ settings, go, saved }: { settings: Settings; go: (h: stri
         <button className="btn primary block" onClick={() => go(`#/day/${day.id}`)}>{hasDraft ? '▶ تابع الحصة' : `▶ ابدأ اليوم ${day.id}`}</button>
       </div>
 
-      <div className="card">
-        <h3>الهدف والتغذية</h3>
-        <div className="grid2">
-          <div><small>الهدف</small><b>{PROFILE.goal}</b></div>
-          <div><small>الوزن والدهون المستهدفة</small><b className="num">{PROFILE.targetWeight} · {PROFILE.targetFat}</b></div>
-          <div><small>السعرات اليومية</small><b className="num">{settings.kcal}</b></div>
-          <div><small>البروتين</small><b className="num">{PROFILE.protein}</b></div>
+      {hasProfile(settings.profile) || settings.kcal ? (
+        <div className="card">
+          <h3>الهدف والتغذية</h3>
+          <div className="grid2">
+            {settings.profile?.goal && <div><small>الهدف</small><b>{settings.profile.goal}</b></div>}
+            {rangeTxt(settings.profile?.wMin, settings.profile?.wMax) && <div><small>الوزن المستهدف</small><b className="num">{rangeTxt(settings.profile?.wMin, settings.profile?.wMax)} كغ</b></div>}
+            {rangeTxt(settings.profile?.fMin, settings.profile?.fMax) && <div><small>الدهون المستهدفة</small><b className="num">{rangeTxt(settings.profile?.fMin, settings.profile?.fMax, '%')}</b></div>}
+            {settings.kcal && <div><small>السعرات اليومية</small><b className="num">{settings.kcal}</b></div>}
+            {settings.profile?.protein && <div><small>البروتين</small><b className="num">{settings.profile.protein} غ</b></div>}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="alert info">
+          <span>أدخل بياناتك وأهدافك وسعراتك في الإعدادات لتظهر هنا.</span>
+          <button className="btn sm" onClick={() => go('#/settings')}>الإعدادات</button>
+        </div>
+      )}
 
       <div className="card">
         <h3>قاعدة وزن البداية</h3>

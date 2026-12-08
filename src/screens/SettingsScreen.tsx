@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
-import { exportAll, importAll, saveSettings, today, type Settings } from '../db';
-import { PROFILE } from '../data/program';
+import { exportAll, importAll, saveSettings, today, type Profile, type Settings } from '../db';
 
 export function SettingsScreen({ settings }: { settings: Settings }) {
   const file = useRef<HTMLInputElement>(null);
@@ -48,8 +47,6 @@ export function SettingsScreen({ settings }: { settings: Settings }) {
           <label className="field"><span>بداية المرحلة 2 (لحساب أسبوع التخفيف كل 7 أسابيع)</span>
             <input type="date" value={settings.phase2Start ?? today()} onChange={(e) => e.target.value && saveSettings({ phase2Start: e.target.value })} /></label>
         )}
-        <label className="field"><span>السعرات اليومية</span>
-          <input inputMode="numeric" value={settings.kcal} onChange={(e) => { const v = parseInt(e.target.value); if (v > 0) saveSettings({ kcal: v }); }} /></label>
       </div>
 
       <div className="card">
@@ -63,18 +60,63 @@ export function SettingsScreen({ settings }: { settings: Settings }) {
         {msg && <p className="toast inline">{msg}</p>}
       </div>
 
-      <div className="card">
-        <h3>صاحب البرنامج</h3>
-        <p className="num">رجل، {PROFILE.age} سنة، {PROFILE.height} سم · 4 أيام أسبوعياً (علوي/سفلي)</p>
-        <p>الهدف: {PROFILE.goal} — <span className="num">{PROFILE.targetWeight}</span> بدهون <span className="num">{PROFILE.targetFat}</span>.</p>
-        <p className="num">التغذية: {settings.kcal} سعرة · بروتين {PROFILE.protein}</p>
-      </div>
+      <ProfileForm settings={settings} />
 
       <div className="card credits">
         <h3>المصادر</h3>
         <p>صور التمارين وخطوات الأداء الأصلية من <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">Free Exercise DB</a> (ملكية عامة – Unlicense)، مترجمة ومبسّطة للعربية.</p>
         <p className="muted small">هذا التطبيق لا يغني عن استشارة الطبيب أو المدرب.</p>
       </div>
+    </div>
+  );
+}
+
+const NUM_FIELDS: { k: keyof Profile; label: string }[] = [
+  { k: 'age', label: 'العمر (سنة)' },
+  { k: 'height', label: 'الطول (سم)' },
+  { k: 'wMin', label: 'الوزن المستهدف – من (كغ)' },
+  { k: 'wMax', label: 'الوزن المستهدف – إلى (كغ)' },
+  { k: 'fMin', label: 'الدهون المستهدفة – من (%)' },
+  { k: 'fMax', label: 'الدهون المستهدفة – إلى (%)' },
+];
+
+/** بيانات صاحب البرنامج: تُحفظ على الجهاز فقط */
+function ProfileForm({ settings }: { settings: Settings }) {
+  const p = settings.profile ?? {};
+  const init = () => {
+    const f: Record<string, string> = { goal: p.goal ?? '', protein: p.protein ?? '', kcal: settings.kcal ? String(settings.kcal) : '' };
+    for (const n of NUM_FIELDS) f[n.k] = p[n.k] != null ? String(p[n.k]) : '';
+    return f;
+  };
+  const [f, setF] = useState(init);
+  const [ok, setOk] = useState(false);
+  const set = (k: string, v: string) => { setF({ ...f, [k]: v }); setOk(false); };
+  const num = (v: string) => { const x = parseFloat(v.replace(',', '.')); return Number.isFinite(x) && x > 0 ? x : undefined; };
+  const save = async () => {
+    const profile: Profile = { goal: f.goal.trim() || undefined, protein: f.protein.trim() || undefined };
+    for (const n of NUM_FIELDS) (profile as any)[n.k] = num(f[n.k]);
+    const k = num(f.kcal);
+    await saveSettings({ profile, kcal: k ? Math.round(k) : undefined });
+    setOk(true);
+  };
+  return (
+    <div className="card form">
+      <h3>بياناتي وأهدافي</h3>
+      <p className="muted small">تُحفظ على هذا الجهاز فقط، ولا تظهر في الرابط المنشور.</p>
+      <label className="field"><span>الهدف</span>
+        <input value={f.goal} placeholder="مثال: قوة وجسم مهيب بدون تضخيم" onChange={(e) => set('goal', e.target.value)} /></label>
+      <div className="grid2 plain">
+        {NUM_FIELDS.map((n) => (
+          <label key={n.k} className="field"><span>{n.label}</span>
+            <input inputMode="decimal" value={f[n.k]} onChange={(e) => set(n.k, e.target.value)} /></label>
+        ))}
+        <label className="field"><span>السعرات اليومية</span>
+          <input inputMode="numeric" value={f.kcal} onChange={(e) => set('kcal', e.target.value)} /></label>
+        <label className="field"><span>البروتين (غ)</span>
+          <input value={f.protein} placeholder="مثال: 190–200" onChange={(e) => set('protein', e.target.value)} /></label>
+      </div>
+      <button className="btn primary block" onClick={save}>حفظ البيانات</button>
+      {ok && <p className="toast inline">✓ تم الحفظ</p>}
     </div>
   );
 }

@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, saveSettings, today, type Reading, type Settings } from '../db';
-import { BODY_FIELDS, dateLabel, fmt, slowLoss, toTime, weeklyAvg, type BodyKey } from '../logic';
+import { BODY_FIELDS, dateLabel, fmt, rangeTxt, slowLoss, targets, toTime, weeklyAvg, type BodyKey } from '../logic';
 import { Chart } from '../components/Chart';
 
-const TARGET: Partial<Record<BodyKey, [number, number]>> = { weight: [90, 93], fat: [15, 16] };
 
 export function Body({ settings }: { settings: Settings }) {
   const readings = useLiveQuery(() => db.readings.orderBy('date').toArray(), []);
@@ -18,6 +17,9 @@ export function Body({ settings }: { settings: Settings }) {
   const weeks = weeklyAvg(readings, k);
   const slow = slowLoss(readings);
   const latest = readings.at(-1);
+  const TARGET = targets(settings.profile);
+  const p = settings.profile;
+  const lower = settings.kcal ? settings.kcal - 200 : null;
 
   const add = async () => {
     const r: Reading = { date: form.date || today() };
@@ -34,10 +36,10 @@ export function Body({ settings }: { settings: Settings }) {
     <div className="screen">
       <h1>الجسم</h1>
 
-      {slow && settings.kcal > 2100 && (
+      {slow && settings.kcal && lower && (
         <div className="alert warn">
-          <span>نزول المتوسط الأسبوعي أقل من 0.4 كغ لأسبوعين متتاليين (<span className="num" dir="ltr">{fmt(slow.d1, 2)}، {fmt(slow.d2, 2)}</span> كغ). اقتراح: خفّض السعرات من {settings.kcal} إلى 2100.</span>
-          <button className="btn sm" onClick={() => saveSettings({ kcal: 2100 })}>طبّق 2100</button>
+          <span>نزول المتوسط الأسبوعي أقل من 0.4 كغ لأسبوعين متتاليين (<span className="num" dir="ltr">{fmt(slow.d1, 2)}، {fmt(slow.d2, 2)}</span> كغ). اقتراح: خفّض السعرات من {settings.kcal} إلى {lower}.</span>
+          <button className="btn sm" onClick={() => saveSettings({ kcal: lower })}>طبّق {lower}</button>
         </div>
       )}
 
@@ -49,7 +51,13 @@ export function Body({ settings }: { settings: Settings }) {
               <div key={b.k}><small>{b.label}</small><b className="num">{fmt(latest[b.k]!, 2)} {b.unit}</b></div>
             ))}
           </div>
-          <p className="muted small">السعرات الحالية: <span className="num">{settings.kcal}</span> · الهدف: <span className="num">90–93</span> كغ بدهون <span className="num">15–16%</span></p>
+          {(settings.kcal || TARGET.weight || TARGET.fat) && (
+            <p className="muted small">
+              {settings.kcal && <>السعرات الحالية: <span className="num">{settings.kcal}</span></>}
+              {TARGET.weight && <> · الهدف: <span className="num">{rangeTxt(p?.wMin, p?.wMax)}</span> كغ</>}
+              {TARGET.fat && <> بدهون <span className="num">{rangeTxt(p?.fMin, p?.fMax, '%')}</span></>}
+            </p>
+          )}
         </div>
       )}
 
