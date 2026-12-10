@@ -293,6 +293,13 @@ export default function App() {
                     <span className="tcount">{fmt.format(o.count)} قناة</span>
                   </button>
                 ))}
+                {tab === 'category' && !tileQ && (
+                  <button className="tile adult" onClick={() => openTab('adult')}>
+                    <span className="tflag">🔞</span>
+                    <span className="tname">+18 للبالغين {!adult && '🔒'}</span>
+                    <span className="tcount">{fmt.format(adultTotal)} قناة · قسم منفصل</span>
+                  </button>
+                )}
                 {tiles.length === 0 && <p className="muted">لا نتائج.</p>}
               </div>
             </>
