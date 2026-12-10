@@ -3,7 +3,7 @@ import Player from './Player';
 import { CATEGORY_ICON, loadDb, qualityLabel, toM3u, type Channel, type Db, type Option, type Rating } from './data';
 
 type Dim = 'country' | 'category' | 'language' | 'region';
-type Tab = Dim | 'all' | 'fav' | 'recent';
+type Tab = Dim | 'all' | 'fav' | 'recent' | 'adult';
 type Filters = Record<Dim, string> & { rating: '' | Rating; hd: boolean; q: string };
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
@@ -14,6 +14,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'all', label: 'كل القنوات', icon: '📺' },
   { id: 'fav', label: 'المفضلة', icon: '★' },
   { id: 'recent', label: 'شوهدت مؤخراً', icon: '🕘' },
+  { id: 'adult', label: '+18', icon: '🔞' },
 ];
 const DIMS: Dim[] = ['country', 'category', 'language', 'region'];
 const DIM_LABEL: Record<Dim, string> = { country: 'الدولة', category: 'النوع', language: 'اللغة', region: 'المنطقة' };
@@ -21,7 +22,6 @@ const RATINGS: { id: '' | Rating; label: string }[] = [
   { id: '', label: 'كل الفئات' },
   { id: 'kids', label: '🧸 أطفال' },
   { id: 'general', label: '👪 عام' },
-  { id: 'adult', label: '🔞 بالغون' },
 ];
 const EMPTY: Filters = { country: '', category: '', language: '', region: '', rating: '', hd: false, q: '' };
 const PAGE = 60;
@@ -63,15 +63,19 @@ export default function App() {
   useEffect(() => store('recent', recent), [recent]);
   useEffect(() => store('adult', adult), [adult]);
   useEffect(() => { setLimit(PAGE); }, [tab, f]);
-  useEffect(() => { if (!adult && f.rating === 'adult') setF((p) => ({ ...p, rating: '' })); }, [adult, f.rating]);
+  useEffect(() => { if (f.rating === 'adult') setF((p) => ({ ...p, rating: '' })); }, [f.rating]);
+  // قسم +18 لا يُفتح إلا بعد تأكيد العمر
+  useEffect(() => { if (!adult && tab === 'adult') setTab('all'); }, [adult, tab]);
 
   const setFilter = (patch: Partial<Filters>) => setF((p) => ({ ...p, ...patch }));
 
   // قنوات تطابق كل المرشحات ما عدا بُعداً واحداً (لحساب أعداد كل خيار)
   const matches = useCallback(
     (c: Channel, skip?: Dim) => {
-      if (!adult && c.rating === 'adult') return false;
-      if (f.rating && c.rating !== f.rating) return false;
+      // قنوات البالغين في قسم منفصل فقط، ولا تظهر في بقية الأقسام
+      if (tab === 'adult') { if (!adult || c.rating !== 'adult') return false; }
+      else if (c.rating === 'adult') { if (!adult || (tab !== 'fav' && tab !== 'recent')) return false; }
+      else if (f.rating && c.rating !== f.rating) return false;
       if (f.hd && parseInt(c.quality, 10) < 720) return false;
       for (const d of DIMS) if (d !== skip && f[d] && !valuesOf(c, d).includes(f[d])) return false;
       if (f.q) {
@@ -80,7 +84,7 @@ export default function App() {
       }
       return true;
     },
-    [f, adult],
+    [f, adult, tab],
   );
 
   const options = useMemo(() => {
@@ -98,7 +102,7 @@ export default function App() {
             : d === 'language' ? db.languages.get(id) ?? id
               : db.regions.get(id) ?? id;
       out[d] = [...counts]
-        .filter(([id]) => adult || id !== 'xxx')
+        .filter(([id]) => tab === 'adult' || id !== 'xxx')
         .map(([id, count]) => ({
           id, count, name: name(id),
           flag: d === 'country' ? db.countries.get(id)?.flag : d === 'category' ? CATEGORY_ICON[id] ?? '📺' : undefined,
@@ -106,7 +110,7 @@ export default function App() {
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
     }
     return out;
-  }, [db, matches, adult]);
+  }, [db, matches, tab]);
 
   const isDim = (DIMS as string[]).includes(tab);
   const showTiles = isDim && !f[tab as Dim];
@@ -154,7 +158,16 @@ export default function App() {
 
   const toggleAdult = () => {
     if (adult) setAdult(false);
-    else if (confirm('قنوات البالغين مخصصة لمن تجاوز 18 عاماً. هل تريد إظهارها؟')) setAdult(true);
+    else if (confirmAge()) setAdult(true);
+  };
+  const confirmAge = () => confirm('قسم +18 مخصص لمن تجاوز 18 عاماً فقط. هل عمرك 18 عاماً أو أكثر؟');
+  const openTab = (t: Tab) => {
+    if (t === 'adult' && !adult) {
+      if (!confirmAge()) return;
+      setAdult(true);
+    }
+    setTab(t);
+    setTileQ('');
   };
 
   const refresh = async () => {
@@ -192,7 +205,8 @@ export default function App() {
   const tiles = showTiles
     ? (options[tab as Dim] ?? []).filter((o) => !tileQ || o.name.includes(tileQ) || o.id.toLowerCase().includes(tileQ.toLowerCase()))
     : [];
-  const total = db.channels.filter((c) => adult || c.rating !== 'adult').length;
+  const total = db.channels.filter((c) => c.rating !== 'adult').length;
+  const adultTotal = db.channels.length - total;
 
   return (
     <div className={playing ? 'app with-player' : 'app'}>
@@ -216,9 +230,10 @@ export default function App() {
 
       <nav className="tabs" aria-label="طريقة التصفح">
         {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'tab on' : 'tab'} onClick={() => { setTab(t.id); setTileQ(''); }}>
+          <button key={t.id} className={tab === t.id ? 'tab on' : 'tab'} onClick={() => openTab(t.id)}>
             <span aria-hidden>{t.icon}</span> {t.label}
             {t.id === 'fav' && favs.length > 0 && <span className="badge">{favs.length}</span>}
+            {t.id === 'adult' && !adult && <span aria-label="مقفل">🔒</span>}
           </button>
         ))}
       </nav>
@@ -236,11 +251,13 @@ export default function App() {
             </select>
           </label>
         ))}
-        <div className="seg" role="group" aria-label="تصنيف المحتوى">
-          {RATINGS.filter((r) => adult || r.id !== 'adult').map((r) => (
-            <button key={r.id} className={f.rating === r.id ? 'on' : ''} onClick={() => setFilter({ rating: r.id })}>{r.label}</button>
-          ))}
-        </div>
+        {tab !== 'adult' && (
+          <div className="seg" role="group" aria-label="تصنيف المحتوى">
+            {RATINGS.map((r) => (
+              <button key={r.id} className={f.rating === r.id ? 'on' : ''} onClick={() => setFilter({ rating: r.id })}>{r.label}</button>
+            ))}
+          </div>
+        )}
         <button className={f.hd ? 'chip on' : 'chip'} onClick={() => setFilter({ hd: !f.hd })}>HD فقط</button>
         {(activeChips.length > 0 || f.rating || f.hd || f.q) && (
           <button className="chip ghost" onClick={() => setF(EMPTY)}>مسح المرشحات ✕</button>
@@ -293,7 +310,7 @@ export default function App() {
               </div>
               {list.length === 0 && (
                 <p className="muted empty">
-                  {tab === 'fav' ? 'لم تضف أي قناة للمفضلة بعد. اضغط ☆ على أي قناة.' : tab === 'recent' ? 'لم تشاهد أي قناة بعد.' : 'لا توجد قنوات تطابق هذه المرشحات.'}
+                  {tab === 'fav' ? 'لم تضف أي قناة للمفضلة بعد. اضغط ☆ على أي قناة.' : tab === 'recent' ? 'لم تشاهد أي قناة بعد.' : tab === 'adult' && adultTotal === 0 ? 'لا توجد قنوات +18 في قاعدة البيانات حالياً.' : 'لا توجد قنوات تطابق هذه المرشحات.'}
                 </p>
               )}
               <div className="grid">
@@ -322,9 +339,9 @@ export default function App() {
             <h2>الإعدادات</h2>
             <label className="switch">
               <input type="checkbox" checked={adult} onChange={toggleAdult} />
-              <span>إظهار قنوات البالغين (+18)</span>
+              <span>فتح قسم +18 (قنوات البالغين)</span>
             </label>
-            <p className="small muted">مخفية افتراضياً. تصنيف المحتوى: 🧸 أطفال (قنوات الأطفال والرسوم المتحركة)، 👪 عام، 🔞 للبالغين.</p>
+            <p className="small muted">قنوات البالغين موجودة في قسم 🔞 +18 منفصل فقط، ولا تظهر في الدول أو الأنواع أو البحث العام. القسم مقفل افتراضياً ويُفتح بعد تأكيد العمر، ويمكنك قفله مجدداً من هنا. تصنيف المحتوى في بقية الأقسام: 🧸 أطفال، 👪 عام.</p>
             <button onClick={refresh}>تحديث قائمة القنوات الآن</button>
             <p className="small muted">
               القنوات مصدرها قاعدة البيانات المفتوحة لمشروع{' '}
