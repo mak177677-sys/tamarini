@@ -36,6 +36,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,webmanifest}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
+        // تطبيق التلفاز في /tv/ له عامل خدمة خاص به
+        navigateFallbackDenylist: [/\/tv\//],
+        globIgnores: ['tv/**'],
         cleanupOutdatedCaches: true,
       },
     }),
