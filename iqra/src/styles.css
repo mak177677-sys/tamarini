@@ -86,6 +86,8 @@ input { font: inherit; }
 .set { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
 .set.check { flex-direction: row; align-items: center; gap: 10px; }
 .set.check input { width: 22px; height: 22px; accent-color: var(--brand); }
+.voice-row { flex-wrap: nowrap; }
+.voice-row select { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 14px; border: 3px solid #F1E3C1; background: #fff; font: inherit; font-size: 16px; }
 .note { font-size: 14px; color: var(--soft); line-height: 1.8; }
 
 /* الشريط العلوي */

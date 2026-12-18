@@ -2,25 +2,54 @@
 
 let voices: SpeechSynthesisVoice[] = [];
 const synth: SpeechSynthesis | undefined = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+const listeners = new Set<() => void>();
 
 function loadVoices() {
   if (!synth) return;
-  voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('ar'));
+  voices = synth.getVoices().filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith('ar'));
+  listeners.forEach((f) => f());
 }
 loadVoices();
 synth?.addEventListener?.('voiceschanged', loadVoices);
 
 export const hasTts = () => !!synth;
 export const hasArabicVoice = () => voices.length > 0;
+export const onVoicesChanged = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+
+/**
+ * ترتيب الأصوات العربية حسب الجودة: الأصوات العصبية/الطبيعية أوضح في مخارج الحروف وأدقّ في قراءة التشكيل،
+ * وأصوات eSpeak وأمثالها آلية ومخارجها غير دقيقة فتأتي أخيراً.
+ */
+function score(v: SpeechSynthesisVoice) {
+  const name = v.name.toLowerCase();
+  const lang = v.lang.replace('_', '-');
+  let s = 0;
+  if (/natural|neural|online|premium|enhanced|wavenet/.test(name)) s += 50;
+  if (/google|microsoft|majed|maged|hamed|zariyah|shakir|salma|laila|tarik|hoda|naayf/.test(name)) s += 20;
+  if (/espeak|robot|compact/.test(name)) s -= 60;
+  // الفصحى: نقدّم السعودية والعربية العامة ثم بقية الدول
+  if (lang === 'ar-SA' || lang === 'ar-001' || lang === 'ar') s += 10;
+  else if (['ar-AE', 'ar-JO', 'ar-KW', 'ar-QA', 'ar-BH', 'ar-OM'].includes(lang)) s += 6;
+  if (v.localService) s += 2; // يعمل بلا إنترنت
+  return s;
+}
+
+/** الأصوات العربية المتاحة مرتّبة من الأوضح إلى الأضعف */
+export const arabicVoices = () => [...voices].sort((a, b) => score(b) - score(a));
+
+let preferred = '';
+/** يحدّد ولي الأمر الصوت المفضّل باسمه (فارغ = الاختيار التلقائي للأوضح) */
+export const setPreferredVoice = (name: string) => { preferred = name; };
 
 function pickVoice(): SpeechSynthesisVoice | undefined {
-  const pref = ['ar-SA', 'ar-EG', 'ar-AE', 'ar-JO', 'ar-KW'];
-  for (const p of pref) {
-    const v = voices.find((x) => x.lang.replace('_', '-') === p);
-    if (v) return v;
-  }
-  return voices[0];
+  return (preferred && voices.find((v) => v.name === preferred)) || arabicVoices()[0];
 }
+
+/** جملة تجمع الحروف ذات المخارج الدقيقة (ح ع ق ض ظ ط ص ذ ث خ غ) لاختبار وضوح الصوت */
+export const TEST_SENTENCE = 'قَرَأَ الطِّفْلُ الصَّغِيرُ قِصَّةً عَنْ ذِئْبٍ وَظَبْيٍ، ثُمَّ ضَحِكَ وَغَنَّى فِي حَدِيقَةٍ خَضْرَاءَ.';
+
+/** تنظيف النص قبل النطق مع الحفاظ على طوله (لتبقى مواضع الكلمات صحيحة) */
+const clean = (t: string) => t.replace(/[«»"()]/g, ' ').replace(/\u0640/g, ' ');
 
 export type SpeakOpts = { rate?: number; onBoundary?: (charIndex: number) => void };
 
@@ -37,12 +66,12 @@ export function speak(text: string, opts: SpeakOpts = {}): Promise<void> {
     if (!synth) return resolve();
     stop();
     const my = token;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ar-SA';
+    const u = new SpeechSynthesisUtterance(clean(text));
     const v = pickVoice();
+    u.lang = v?.lang ?? 'ar-SA';
     if (v) u.voice = v;
     u.rate = opts.rate ?? 0.85;
-    u.pitch = 1.1;
+    u.pitch = 1; // طبقة الصوت الطبيعية: تغييرها يشوّه مخارج الحروف
     let done = false;
     const finish = () => { if (!done) { done = true; clearTimeout(guard); resolve(); } };
     // بعض المتصفحات لا تطلق onend أحياناً، فنضع حداً أقصى للانتظار

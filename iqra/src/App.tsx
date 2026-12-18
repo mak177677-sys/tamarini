@@ -6,7 +6,7 @@ import * as voice from './speech';
 // ———————— التخزين ————————
 type Gender = 'm' | 'f';
 type Profile = { name: string; gender: Gender; age: Age };
-type Settings = { rate: number; wordByWord: boolean; autoRead: boolean };
+type Settings = { rate: number; wordByWord: boolean; autoRead: boolean; voice: string };
 
 const load = <T,>(k: string, d: T): T => {
   try { const v = localStorage.getItem('iqra.' + k); return v ? { ...d, ...JSON.parse(v) } as T : d; } catch { return d; }
@@ -32,13 +32,13 @@ type Screen =
 
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(() => load<Profile | null>('profile', null));
-  const [settings, setSettings] = useState<Settings>(() => load('settings', { rate: 0.85, wordByWord: false, autoRead: true }));
+  const [settings, setSettings] = useState<Settings>(() => load('settings', { rate: 0.85, wordByWord: false, autoRead: true, voice: '' }));
   const [stars, setStars] = useState<Record<string, number>>(() => load('stars', {}));
   const [screen, setScreen] = useState<Screen>({ s: 'home' });
   const [editing, setEditing] = useState(false);
   const [noVoice, setNoVoice] = useState(false);
 
-  useEffect(() => save('settings', settings), [settings]);
+  useEffect(() => { save('settings', settings); voice.setPreferredVoice(settings.voice); }, [settings]);
   useEffect(() => save('stars', stars), [stars]);
   useEffect(() => {
     const t = setTimeout(() => setNoVoice(!voice.hasTts() || !voice.hasArabicVoice()), 2000);
@@ -233,6 +233,7 @@ function SettingsSheet({ settings, setSettings, onClose, onEdit }: { settings: S
             ))}
           </div>
         </label>
+        <VoicePicker settings={settings} setSettings={setSettings} />
         <label className="set check">
           <input type="checkbox" checked={settings.wordByWord} onChange={(e) => setSettings({ ...settings, wordByWord: e.target.checked })} />
           <span>القراءة كلمةً كلمة (أوضح للمبتدئين)</span>
@@ -250,6 +251,32 @@ function SettingsSheet({ settings, setSettings, onClose, onEdit }: { settings: S
           <button className="btn primary" onClick={onClose}>تم</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function VoicePicker({ settings, setSettings }: { settings: Settings; setSettings: (s: Settings) => void }) {
+  const [list, setList] = useState(voice.arabicVoices);
+  useEffect(() => voice.onVoicesChanged(() => setList(voice.arabicVoices())), []);
+  const label = (v: SpeechSynthesisVoice) => `${v.name} (${v.lang})${v.localService ? '' : ' – يحتاج إنترنت'}`;
+  return (
+    <div className="set">
+      <span>صوت القارئ</span>
+      {list.length === 0 ? (
+        <p className="note">لا يوجد صوت عربي في هذا الجهاز. ثبّت صوتاً عربياً من إعدادات الجهاز (تحويل النص إلى كلام) ثم أعد فتح التطبيق.</p>
+      ) : (
+        <div className="row voice-row">
+          <select value={settings.voice} onChange={(e) => setSettings({ ...settings, voice: e.target.value })}>
+            <option value="">تلقائي: الصوت الأوضح في الجهاز</option>
+            {list.map((v) => <option key={v.name} value={v.name}>{label(v)}</option>)}
+          </select>
+          <button className="chip" onClick={() => voice.speak(voice.TEST_SENTENCE, { rate: settings.rate })}>🔊 تجربة</button>
+        </div>
+      )}
+      <p className="note">
+        اختر الصوت الذي يقرأ جملة التجربة بالفصحى بأوضح مخارج (ق، ض، ظ، ع، ح، ذ، ث). الأصوات المكتوب في اسمها
+        Natural أو Neural أو Enhanced (مثل «ماجد» في آيفون، و«Google العربية» في أندرويد وChrome) هي الأدق.
+      </p>
     </div>
   );
 }
