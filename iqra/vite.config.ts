@@ -38,6 +38,14 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            // التسجيلات الصوتية تُخزَّن عند أول تشغيل لتعمل بعدها بلا إنترنت
+            urlPattern: ({ url }) => url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'iqra-audio', expiration: { maxEntries: 3000 }, rangeRequests: true },
+          },
+        ],
       },
     }),
   ],

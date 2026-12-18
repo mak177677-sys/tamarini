@@ -1,4 +1,46 @@
-// الصوت: النطق بمحرّك المتصفح (Web Speech API)، والتعرّف على قراءة الطفل إن توفّر، ومؤثرات صوتية بسيطة
+// الصوت: تسجيلات جاهزة بالفصحى (public/audio، يولّدها scripts/tts.mjs)، وإلا محرّك النطق في المتصفح (Web Speech API)،
+// والتعرّف على قراءة الطفل إن توفّر، ومؤثرات صوتية بسيطة
+
+import manifest from './audio.json';
+import { audioKey } from './phrases';
+
+type AudioRec = { f: string; m?: number[] };
+const clips = (manifest as { clips: Record<string, AudioRec> }).clips;
+const AUDIO_BASE = import.meta.env.BASE_URL + 'audio/';
+const audio: HTMLAudioElement | undefined = typeof Audio !== 'undefined' ? new Audio() : undefined;
+let stopClip: (() => void) | undefined;
+
+/** هل في التطبيق تسجيلات جاهزة */
+export const hasRecordings = () => Object.keys(clips).length > 0;
+const recordingFor = (t: string) => clips[audioKey(t)];
+
+// سرعة 0.85 في الإعدادات هي «عادية»، والتسجيلات مولّدة بسرعة القراءة العادية
+const playRate = (rate: number) => Math.min(1.6, Math.max(0.5, rate / 0.85));
+
+function playClip(rec: AudioRec, rate: number, onTime?: (ms: number) => void): Promise<void> {
+  return new Promise((resolve) => {
+    if (!audio) return resolve();
+    const a = audio;
+    let raf = 0;
+    let done = false;
+    const fin = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      a.onended = a.onerror = null;
+      if (stopClip === fin) stopClip = undefined;
+      resolve();
+    };
+    stopClip = fin;
+    a.onended = fin;
+    a.onerror = fin;
+    a.src = AUDIO_BASE + rec.f;
+    a.playbackRate = playRate(rate);
+    a.preservesPitch = true;
+    if (onTime) { const tick = () => { onTime(a.currentTime * 1000); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); }
+    a.play().catch(fin);
+  });
+}
 
 let voices: SpeechSynthesisVoice[] = [];
 const synth: SpeechSynthesis | undefined = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
@@ -45,23 +87,24 @@ function pickVoice(): SpeechSynthesisVoice | undefined {
   return (preferred && voices.find((v) => v.name === preferred)) || arabicVoices()[0];
 }
 
-/** جملة تجمع الحروف ذات المخارج الدقيقة (ح ع ق ض ظ ط ص ذ ث خ غ) لاختبار وضوح الصوت */
-export const TEST_SENTENCE = 'قَرَأَ الطِّفْلُ الصَّغِيرُ قِصَّةً عَنْ ذِئْبٍ وَظَبْيٍ، ثُمَّ ضَحِكَ وَغَنَّى فِي حَدِيقَةٍ خَضْرَاءَ.';
-
 /** تنظيف النص قبل النطق مع الحفاظ على طوله (لتبقى مواضع الكلمات صحيحة) */
 const clean = (t: string) => t.replace(/[«»"()]/g, ' ').replace(/\u0640/g, ' ');
 
-export type SpeakOpts = { rate?: number; onBoundary?: (charIndex: number) => void };
+export type SpeakOpts = { rate?: number; onBoundary?: (charIndex: number) => void; tts?: boolean };
 
 let token = 0;
 
 export function stop() {
   token++;
   synth?.cancel();
+  audio?.pause();
+  stopClip?.();
 }
 
 /** ينطق النص ويعيد وعداً يُحلّ عند الانتهاء (أو عند الإيقاف). */
 export function speak(text: string, opts: SpeakOpts = {}): Promise<void> {
+  const rec = !opts.tts && recordingFor(text);
+  if (rec) { stop(); return playClip(rec, opts.rate ?? 0.85); }
   return new Promise((resolve) => {
     if (!synth) return resolve();
     stop();
@@ -106,8 +149,21 @@ export async function readAlong(words: string[], onWord: (i: number) => void, op
     onWord(-1);
     return;
   }
-  // جملة كاملة: نستعمل أحداث الحدود إن وصلت، وإلا نقدّر التوقيت بطول الكلمات
   const text = words.join(' ');
+  // تسجيل جاهز بتوقيت كل كلمة: تلوين دقيق متزامن مع الصوت
+  const rec = recordingFor(text);
+  if (rec?.m && rec.m.length === words.length) {
+    const m = rec.m;
+    let last = -1;
+    await playClip(rec, opts.rate, (ms) => {
+      let i = 0;
+      while (i + 1 < m.length && m[i + 1] <= ms + 40) i++;
+      if (i !== last && my === token) { last = i; onWord(i); }
+    });
+    if (my === token) onWord(-1);
+    return;
+  }
+  // جملة كاملة بمحرّك المتصفح: نستعمل أحداث الحدود إن وصلت، وإلا نقدّر التوقيت بطول الكلمات
   const starts: number[] = [];
   let pos = 0;
   for (const w of words) { starts.push(pos); pos += w.length + 1; }

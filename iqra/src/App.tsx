@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Scene from './Scene';
 import { LEVELS, STORIES, type Age, type Question, type Story } from './stories';
 import * as voice from './speech';
+import { P, TEST_SENTENCE, g, splitWords, type Gender } from './phrases';
 
 // ———————— التخزين ————————
-type Gender = 'm' | 'f';
 type Profile = { name: string; gender: Gender; age: Age };
 type Settings = { rate: number; wordByWord: boolean; autoRead: boolean; voice: string };
 
@@ -13,7 +13,6 @@ const load = <T,>(k: string, d: T): T => {
 };
 const save = (k: string, v: unknown) => { try { localStorage.setItem('iqra.' + k, JSON.stringify(v)); } catch { /* */ } };
 
-const g = (gender: Gender, m: string, f: string) => (gender === 'f' ? f : m);
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 function shuffle<T>(a: T[]): T[] {
   const b = [...a];
@@ -110,7 +109,7 @@ function Welcome({ initial, onDone, onCancel }: { initial: Profile | null; onDon
   const [gender, setGender] = useState<Gender | null>(initial?.gender ?? null);
   const [age, setAge] = useState<Age | null>(initial?.age ?? null);
   const ok = name.trim() && gender && age;
-  useEffect(() => { if (!initial) setTimeout(() => voice.speak('مَرْحَبًا! مَا اسْمُكَ؟ وَكَمْ عُمُرُكَ؟'), 400); }, [initial]);
+  useEffect(() => { if (!initial) setTimeout(() => voice.speak(P.welcome), 400); }, [initial]);
 
   return (
     <div className="app welcome">
@@ -126,8 +125,8 @@ function Welcome({ initial, onDone, onCancel }: { initial: Profile | null; onDon
       <div className="field">
         <span>أَنَا…</span>
         <div className="row">
-          <button className={`chip big ${gender === 'm' ? 'on' : ''}`} onClick={() => { setGender('m'); voice.speak('وَلَدٌ'); }}>👦 وَلَدٌ</button>
-          <button className={`chip big ${gender === 'f' ? 'on' : ''}`} onClick={() => { setGender('f'); voice.speak('بِنْتٌ'); }}>👧 بِنْتٌ</button>
+          <button className={`chip big ${gender === 'm' ? 'on' : ''}`} onClick={() => { setGender('m'); voice.speak(P.boy); }}>👦 وَلَدٌ</button>
+          <button className={`chip big ${gender === 'f' ? 'on' : ''}`} onClick={() => { setGender('f'); voice.speak(P.girl); }}>👧 بِنْتٌ</button>
         </div>
       </div>
 
@@ -136,7 +135,7 @@ function Welcome({ initial, onDone, onCancel }: { initial: Profile | null; onDon
         <div className="ages">
           {([6, 7, 8] as Age[]).map((a) => (
             <button key={a} className={`age ${age === a ? 'on' : ''}`} style={{ ['--c' as string]: LEVELS[a].color }}
-              onClick={() => { setAge(a); voice.speak(['سِتُّ سَنَوَاتٍ', 'سَبْعُ سَنَوَاتٍ', 'ثَمَانِي سَنَوَاتٍ'][a - 6]); }}>
+              onClick={() => { setAge(a); voice.speak(P.ages[a - 6]); }}>
               <b>{n(a)}</b>
               <small>سَنَوَاتٍ</small>
             </button>
@@ -166,7 +165,7 @@ function Home({ profile, stars, settings, setSettings, onOpen, onEdit }: {
   const done = list.filter((s) => stars[s.id]).length;
 
   useEffect(() => {
-    const t = setTimeout(() => voice.speak(`مَرْحَبًا يَا ${profile.name}! ${g(profile.gender, 'اخْتَرْ', 'اخْتَارِي')} قِصَّةً.`), 300);
+    const t = setTimeout(() => voice.speak(P.home(profile.gender)), 300);
     return () => clearTimeout(t);
   }, [profile]);
 
@@ -229,7 +228,7 @@ function SettingsSheet({ settings, setSettings, onClose, onEdit }: { settings: S
           <div className="row">
             {[[0.6, '🐢 بطيئة'], [0.85, '🙂 عادية'], [1.05, '🐇 سريعة']].map(([r, l]) => (
               <button key={r as number} className={`chip ${settings.rate === r ? 'on' : ''}`}
-                onClick={() => { setSettings({ ...settings, rate: r as number }); voice.speak('هَذِهِ سُرْعَةُ الْقِرَاءَةِ', { rate: r as number }); }}>{l}</button>
+                onClick={() => { setSettings({ ...settings, rate: r as number }); voice.speak(P.rateTest, { rate: r as number }); }}>{l}</button>
             ))}
           </div>
         </label>
@@ -261,7 +260,8 @@ function VoicePicker({ settings, setSettings }: { settings: Settings; setSetting
   const label = (v: SpeechSynthesisVoice) => `${v.name} (${v.lang})${v.localService ? '' : ' – يحتاج إنترنت'}`;
   return (
     <div className="set">
-      <span>صوت القارئ</span>
+      <span>صوت الجهاز</span>
+      {voice.hasRecordings() && <p className="note">🎧 القصص والأسئلة مسجّلة مسبقاً بصوت فصيح، ويُستعمل صوت الجهاز فقط لما ليس له تسجيل.</p>}
       {list.length === 0 ? (
         <p className="note">لا يوجد صوت عربي في هذا الجهاز. ثبّت صوتاً عربياً من إعدادات الجهاز (تحويل النص إلى كلام) ثم أعد فتح التطبيق.</p>
       ) : (
@@ -270,7 +270,7 @@ function VoicePicker({ settings, setSettings }: { settings: Settings; setSetting
             <option value="">تلقائي: الصوت الأوضح في الجهاز</option>
             {list.map((v) => <option key={v.name} value={v.name}>{label(v)}</option>)}
           </select>
-          <button className="chip" onClick={() => voice.speak(voice.TEST_SENTENCE, { rate: settings.rate })}>🔊 تجربة</button>
+          <button className="chip" onClick={() => voice.speak(TEST_SENTENCE, { rate: settings.rate, tts: true })}>🔊 تجربة</button>
         </div>
       )}
       <p className="note">
@@ -287,9 +287,9 @@ function Intro({ story, profile, onBack, onStart }: { story: Story; profile: Pro
   useEffect(() => {
     const L = story.letter;
     const t = setTimeout(async () => {
-      await voice.speak(`قِصَّةُ: ${story.title}`);
-      if (L) await voice.speak(`حَرْفُ الْقِصَّةِ: ${L.name}. ${L.harakat.join('، ')}`);
-      else await voice.speak(`${g(profile.gender, 'تَعَرَّفْ', 'تَعَرَّفِي')} عَلَى كَلِمَاتِ الْقِصَّةِ`);
+      await voice.speak(P.storyTitle(story));
+      if (L) await voice.speak(P.letterLine(story));
+      else await voice.speak(P.learnWords(profile.gender));
     }, 300);
     return () => clearTimeout(t);
   }, [story, profile]);
@@ -383,7 +383,7 @@ function Reader({ story, profile, settings, setSettings, onBack, onDone }: {
   const recRef = useRef<{ stop: () => void } | null>(null);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const page = story.pages[p];
-  const words = useMemo(() => page.text.split(/\s+/).filter(Boolean), [page]);
+  const words = useMemo(() => splitWords(page.text), [page]);
   const last = p === story.pages.length - 1;
 
   const read = async () => {
@@ -421,10 +421,10 @@ function Reader({ story, profile, settings, setSettings, onBack, onDone }: {
       setMarks(m);
       if (final) {
         const ok = m.filter((x) => x === 'ok').length;
-        if (said.length === 0) voice.speak(g(profile.gender, 'لَمْ أَسْمَعْكَ، حَاوِلْ مَرَّةً أُخْرَى', 'لَمْ أَسْمَعْكِ، حَاوِلِي مَرَّةً أُخْرَى'));
-        else if (ok === words.length) { voice.sfx.win(); voice.speak(g(profile.gender, 'قِرَاءَةٌ رَائِعَةٌ! أَحْسَنْتَ', 'قِرَاءَةٌ رَائِعَةٌ! أَحْسَنْتِ')); }
-        else if (ok >= words.length / 2) voice.speak(g(profile.gender, 'جَيِّدٌ! اسْتَمِعْ لِلْكَلِمَاتِ الْحَمْرَاءِ وَحَاوِلْ مَرَّةً أُخْرَى', 'جَيِّدٌ! اسْتَمِعِي لِلْكَلِمَاتِ الْحَمْرَاءِ وَحَاوِلِي مَرَّةً أُخْرَى'));
-        else voice.speak(g(profile.gender, 'اسْتَمِعْ أَوَّلًا، ثُمَّ اقْرَأْ', 'اسْتَمِعِي أَوَّلًا، ثُمَّ اقْرَئِي'));
+        if (said.length === 0) voice.speak(P.readNone(profile.gender));
+        else if (ok === words.length) { voice.sfx.win(); voice.speak(P.readPerfect(profile.gender)); }
+        else if (ok >= words.length / 2) voice.speak(P.readGood(profile.gender));
+        else voice.speak(P.readWeak(profile.gender));
       }
     }, (err) => {
       if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture')
@@ -520,11 +520,7 @@ function Quiz({ story, profile, onBack, onDone }: { story: Story; profile: Profi
   const q = story.questions[i];
   const total = story.questions.length;
 
-  const prompt = (q: Question) =>
-    q.t === 'listen' ? g(profile.gender, 'اسْتَمِعْ، وَاخْتَرِ الْكَلِمَةَ الَّتِي سَمِعْتَهَا', 'اسْتَمِعِي، وَاخْتَارِي الْكَلِمَةَ الَّتِي سَمِعْتِهَا')
-    : q.t === 'order' ? g(profile.gender, 'رَتِّبِ الْكَلِمَاتِ لِتُكَوِّنَ جُمْلَةً', 'رَتِّبِي الْكَلِمَاتِ لِتُكَوِّنِي جُمْلَةً')
-    : q.t === 'tf' ? `صَحِيحٌ أَمْ خَطَأٌ؟ ${q.q}`
-    : q.q;
+  const prompt = (q: Question) => P.prompt(q, profile.gender);
 
   const sayPrompt = async () => {
     await voice.speak(prompt(q));
@@ -544,11 +540,11 @@ function Quiz({ story, profile, onBack, onDone }: { story: Story; profile: Profi
       voice.sfx.correct();
       if (!tried) setScore((s) => s + 1);
       setSolved(true);
-      voice.speak(pick(g(profile.gender, 'أَحْسَنْتَ!|مُمْتَازٌ!|رَائِعٌ يَا بَطَلُ!|إِجَابَةٌ صَحِيحَةٌ!', 'أَحْسَنْتِ!|مُمْتَازَةٌ!|رَائِعَةٌ يَا بَطَلَةُ!|إِجَابَةٌ صَحِيحَةٌ!').split('|')));
+      voice.speak(pick(P.praise(profile.gender)));
     } else {
       voice.sfx.wrong();
       setTried(true);
-      voice.speak(g(profile.gender, 'حَاوِلْ مَرَّةً أُخْرَى', 'حَاوِلِي مَرَّةً أُخْرَى'));
+      voice.speak(P.retry(profile.gender));
     }
     return right;
   };
@@ -675,11 +671,7 @@ function Result({ story, correct, total, profile, stars, onHome, onRetry, onRere
   const got = r >= 0.85 ? 3 : r >= 0.6 ? 2 : 1;
   useEffect(() => {
     voice.sfx.win();
-    const msg = got === 3
-      ? g(profile.gender, `رَائِعٌ يَا ${profile.name}! حَصَلْتَ عَلَى ثَلَاثِ نُجُومٍ`, `رَائِعَةٌ يَا ${profile.name}! حَصَلْتِ عَلَى ثَلَاثِ نُجُومٍ`)
-      : got === 2
-        ? g(profile.gender, `أَحْسَنْتَ يَا ${profile.name}! حَصَلْتَ عَلَى نَجْمَتَيْنِ`, `أَحْسَنْتِ يَا ${profile.name}! حَصَلْتِ عَلَى نَجْمَتَيْنِ`)
-        : g(profile.gender, `حَاوَلْتَ جَيِّدًا يَا ${profile.name}! اقْرَأِ الْقِصَّةَ مَرَّةً أُخْرَى`, `حَاوَلْتِ جَيِّدًا يَا ${profile.name}! اقْرَئِي الْقِصَّةَ مَرَّةً أُخْرَى`);
+    const msg = P.result(got, profile.gender);
     const t = setTimeout(() => voice.speak(msg), 700);
     return () => clearTimeout(t);
   }, [got, profile]);
