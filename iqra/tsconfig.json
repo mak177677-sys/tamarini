@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "tsBuildInfoFile": "../node_modules/.tmp/iqra.tsbuildinfo" },
+  "include": ["src"]
+}
