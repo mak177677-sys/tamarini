@@ -283,6 +283,11 @@ em { font-style: normal; color: #E63946; }
 .scene.blocky.talking .bl-mouth { animation: blTalk 0.32s steps(2) infinite; }
 .scene.blocky .bl-shimmer rect { animation: blShimmer 1.6s steps(2) infinite; }
 .scene.blocky .cloud { animation: blDrift 12s steps(12) infinite alternate; }
+.scene.blocky .bl-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: blSway 2.4s steps(3) infinite alternate; }
+.scene.blocky .bl-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: blFire 0.5s steps(2) infinite; }
+.scene.blocky .sprout { transform-origin: 50% 100%; }
+@keyframes blSway { 0% { transform: skewX(-6deg); } 100% { transform: skewX(6deg); } }
+@keyframes blFire { 0% { transform: scale(1, 1); } 100% { transform: scale(0.9, 1.12); } }
 @keyframes blArm { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
 @keyframes blSwing { 0% { transform: rotate(-25deg); } 100% { transform: rotate(25deg); } }
 @keyframes blCheer { 0% { transform: translateY(0); } 100% { transform: translateY(-1.5px); } }

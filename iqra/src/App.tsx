@@ -6,7 +6,7 @@ import { P, TEST_SENTENCE, g, splitWords, type Gender } from './phrases';
 
 // ———————— التخزين ————————
 // لكل طفل ملفه: الاسم والجنس والعمر ونجومه الخاصة، ليقرأ الإخوة على الجهاز نفسه.
-type Profile = { id: string; name: string; gender: Gender; age: Age; wordByWord?: boolean };
+type Profile = { id: string; name: string; gender: Gender; age: Age; wordByWord?: boolean; look?: 'blocky' | 'emoji' };
 type Settings = { rate: number; autoRead: boolean; voice: string };
 type Stars = Record<string, number>;
 
@@ -31,6 +31,12 @@ function loadProfiles(): Profile[] {
 const newId = () => 'p' + Date.now().toString(36);
 const avatarOf = (p: Pick<Profile, 'gender'>) => (p.gender === 'f' ? '👧' : '👦');
 const wordByWordOf = (p: Profile) => p.wordByWord ?? p.age === 6;
+/** بطل القصة (لرسم الوجوه التعبيرية): ولد أو بنت حسب أكثر الشخصيات ظهوراً */
+const heroOf = (story: Story): 'boy' | 'girl' => {
+  const all = story.pages.flatMap((pg) => pg.items.map((it) => it[0]));
+  const n = (re: RegExp) => all.filter((e) => re.test(e)).length;
+  return n(/^(👧|🚴)/u) > n(/^(👦|🧒)/u) ? 'girl' : 'boy';
+};
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 function shuffle<T>(a: T[]): T[] {
@@ -200,7 +206,7 @@ function nextStory(s: Story): Story | undefined {
 
 // ———————— الترحيب وتحديد العمر ————————
 
-type ProfileInput = Omit<Profile, 'id' | 'wordByWord'>;
+type ProfileInput = Omit<Profile, 'id' | 'wordByWord' | 'look'>;
 function Welcome({ initial, first, onDone, onCancel, onDelete }: {
   initial: Profile | null; first: boolean; onDone: (p: ProfileInput) => void; onCancel?: () => void; onDelete?: () => void;
 }) {
@@ -335,6 +341,14 @@ function SettingsSheet({ settings, setSettings, profile, updateProfile, onClose,
           </div>
         </label>
         <VoicePicker settings={settings} setSettings={setSettings} />
+        <label className="set">
+          <span>شكل الرسوم لـ{profile.name}</span>
+          <div className="row">
+            {([['blocky', '🧱 مكعّبات'], ['emoji', '🙂 رموز']] as const).map(([v, l]) => (
+              <button key={v} className={`chip ${(profile.look ?? 'blocky') === v ? 'on' : ''}`} onClick={() => updateProfile({ ...profile, look: v })}>{l}</button>
+            ))}
+          </div>
+        </label>
         <label className="set check">
           <input type="checkbox" checked={wordByWordOf(profile)} onChange={(e) => updateProfile({ ...profile, wordByWord: e.target.checked })} />
           <span>القراءة كلمةً كلمة لـ{profile.name} (أوضح للمبتدئين)</span>
@@ -579,7 +593,7 @@ function Reader({ story, profile, settings, setSettings, onBack, onDone }: {
       <div className="progress"><span style={{ width: `${((p + 1) / story.pages.length) * 100}%` }} /></div>
 
       <div className="page" key={p}>
-        <Scene bg={page.bg} items={page.items} label={page.text} talking={playing} blocky={story.look === 'blocky'} />
+        <Scene bg={page.bg} items={page.items} label={page.text} talking={playing} blocky={(profile.look ?? 'blocky') === 'blocky'} hero={heroOf(story)} />
         <p className={`text age${story.age}`}>
           {words.map((w, i) => (
             <button key={i}

@@ -136,6 +136,12 @@ function Background({ bg }: { bg: Bg }) {
     case 'sky':
       return (<><Sky top="#5DADE2" bottom="#D6EAF8" /><Sun x={60} y={50} /><Cloud x={300} y={60} s={1.3} /><Cloud x={160} y={110} s={0.9} />
         <path d="M0 230 C 100 215 300 240 400 225 V250 H0 Z" fill="#8BD46E" /></>);
+    case 'desert':
+      return (<><Sky top="#8ED1FC" bottom="#FFF1D6" /><Sun /><path d="M0 170 C 90 140 200 180 400 160 V250 H0 Z" fill="#EBC17E" /><path d="M0 205 C 120 190 280 215 400 200 V250 H0 Z" fill="#E0A960" /></>);
+    case 'camp':
+      return (<><Sky top="#14213D" bottom="#3A4F80" />
+        {Array.from({ length: 22 }, (_, i) => <circle key={i} cx={(i * 71) % 400} cy={(i * 29) % 120 + 8} r={i % 3 === 0 ? 1.8 : 1.1} fill="#FFF" className="twinkle" style={{ animationDelay: `${(i % 5) * 0.4}s` }} />)}
+        <circle cx="330" cy="45" r="20" fill="#FFF3B0" /><path d="M0 185 C 120 170 280 195 400 180 V250 H0 Z" fill="#8A6F4D" /></>);
     case 'sunset':
       return (<><Sky top="#FF9E80" bottom="#FFE0B2" /><circle cx="200" cy="170" r="45" fill="#FFB74D" /><Grass y={175} c1="#7CB518" c2="#5C8001" />
         <Tree x={40} y={150} s={0.8} /><Tree x={365} y={150} s={0.8} /></>);
@@ -189,10 +195,10 @@ const PEOPLE = /^(👦|👧|👩|👨|👴|🧒|😄|😃|😊|😟|😶|🚴)/u
  * المشهد: خلفية + عناصر. لكل عنصر طبقات حركة متداخلة:
  * دخول (يظهر العنصر بقفزة أو ينزلق من جانب) ← انتقال من مكانه إلى «to» ← حركة متكرّرة (anim) ← قلب الاتجاه.
  */
-export default function Scene({ bg, items, label, talking, blocky }: { bg: Bg; items: Item[]; label?: string; talking?: boolean; blocky?: boolean }) {
+export default function Scene({ bg, items, label, talking, blocky, hero }: { bg: Bg; items: Item[]; label?: string; talking?: boolean; blocky?: boolean; hero?: 'boy' | 'girl' }) {
   return (
     <svg className={`scene ${talking ? 'talking' : ''} ${blocky ? 'blocky' : ''}`} viewBox="0 0 400 250" role="img" aria-label={label} preserveAspectRatio="xMidYMid slice">
-      <g className="bgz">{(blocky && BlockyBackground({ bg })) || <Background bg={bg} />}</g>
+      <g className="bgz">{blocky ? <BlockyBackground bg={bg} /> : <Background bg={bg} />}</g>
       {items.map(([e, x, y, s = 1, anim, fx = {}], i) => {
         const enter = fx.enter ?? 'pop';
         const inDelay = !fx.to && fx.delay ? fx.delay : i * 0.15;
@@ -201,7 +207,7 @@ export default function Scene({ bg, items, label, talking, blocky }: { bg: Bg; i
         const move = fx.to
           ? ({ '--dx': `${fx.to[0] - x}px`, '--dy': `${fx.to[1] - y}px`, '--dur': `${fx.dur ?? 2.5}s`, '--dl': `${fx.delay ?? 0.6 + i * 0.15}s` } as React.CSSProperties)
           : undefined;
-        const body = (blocky && blockyItem(e, s)) || (e.startsWith('@') ? (
+        const body = (blocky && blockyItem(e, s, hero)) || (e.startsWith('@') ? (
           <g transform={`scale(${s * 1.3})`}><Special id={e} /></g>
         ) : (
           <text fontSize={44 * s} textAnchor="middle" dominantBaseline="central" className="emoji">{e}</text>
