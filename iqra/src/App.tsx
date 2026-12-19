@@ -5,13 +5,32 @@ import * as voice from './speech';
 import { P, TEST_SENTENCE, g, splitWords, type Gender } from './phrases';
 
 // ———————— التخزين ————————
-type Profile = { name: string; gender: Gender; age: Age };
-type Settings = { rate: number; wordByWord: boolean; autoRead: boolean; voice: string };
+// لكل طفل ملفه: الاسم والجنس والعمر ونجومه الخاصة، ليقرأ الإخوة على الجهاز نفسه.
+type Profile = { id: string; name: string; gender: Gender; age: Age; wordByWord?: boolean };
+type Settings = { rate: number; autoRead: boolean; voice: string };
+type Stars = Record<string, number>;
 
-const load = <T,>(k: string, d: T): T => {
-  try { const v = localStorage.getItem('iqra.' + k); return v ? { ...d, ...JSON.parse(v) } as T : d; } catch { return d; }
+const raw = <T,>(k: string, d: T): T => {
+  try { const v = localStorage.getItem('iqra.' + k); return v ? (JSON.parse(v) as T) : d; } catch { return d; }
 };
+const load = <T extends object,>(k: string, d: T): T => ({ ...d, ...raw<Partial<T>>(k, {}) });
 const save = (k: string, v: unknown) => { try { localStorage.setItem('iqra.' + k, JSON.stringify(v)); } catch { /* */ } };
+
+/** يحوّل ملف الطفل الواحد في الإصدار السابق إلى قائمة ملفات (مع نجومه) */
+function loadProfiles(): Profile[] {
+  const list = raw<Profile[] | null>('profiles', null);
+  if (list) return list;
+  const old = raw<Omit<Profile, 'id'> | null>('profile', null);
+  if (!old) return [];
+  const oldSettings = raw<{ wordByWord?: boolean }>('settings', {});
+  const p: Profile = { ...old, id: 'p1', wordByWord: oldSettings.wordByWord };
+  save('stars.p1', raw<Stars>('stars', {}));
+  save('profiles', [p]);
+  return [p];
+}
+const newId = () => 'p' + Date.now().toString(36);
+const avatarOf = (p: Pick<Profile, 'gender'>) => (p.gender === 'f' ? '👧' : '👦');
+const wordByWordOf = (p: Profile) => p.wordByWord ?? p.age === 6;
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 function shuffle<T>(a: T[]): T[] {
@@ -23,6 +42,8 @@ const AR_DIGITS = new Intl.NumberFormat('ar-EG');
 const n = (x: number) => AR_DIGITS.format(x);
 
 type Screen =
+  | { s: 'who' }
+  | { s: 'edit'; id: string | null }
   | { s: 'home' }
   | { s: 'intro'; story: Story }
   | { s: 'read'; story: Story }
@@ -30,34 +51,63 @@ type Screen =
   | { s: 'result'; story: Story; correct: number; total: number };
 
 export default function App() {
-  const [profile, setProfile] = useState<Profile | null>(() => load<Profile | null>('profile', null));
-  const [settings, setSettings] = useState<Settings>(() => load('settings', { rate: 0.85, wordByWord: false, autoRead: true, voice: '' }));
-  const [stars, setStars] = useState<Record<string, number>>(() => load('stars', {}));
-  const [screen, setScreen] = useState<Screen>({ s: 'home' });
-  const [editing, setEditing] = useState(false);
+  const [profiles, setProfiles] = useState<Profile[]>(loadProfiles);
+  const [currentId, setCurrentId] = useState<string>(() => {
+    const saved = raw('current', '');
+    return profiles.some((p) => p.id === saved) ? saved : profiles[0]?.id ?? '';
+  });
+  const [settings, setSettings] = useState<Settings>(() => load('settings', { rate: 0.85, autoRead: true, voice: '' }));
+  const profile = profiles.find((p) => p.id === currentId) ?? null;
+  const [stars, setStars] = useState<Stars>(() => raw('stars.' + currentId, {}));
+  const [screen, setScreen] = useState<Screen>(() =>
+    profiles.length === 0 ? { s: 'edit', id: null } : profiles.length > 1 ? { s: 'who' } : { s: 'home' });
   const [noVoice, setNoVoice] = useState(false);
 
   useEffect(() => { save('settings', settings); voice.setPreferredVoice(settings.voice); }, [settings]);
-  useEffect(() => save('stars', stars), [stars]);
+  useEffect(() => save('profiles', profiles), [profiles]);
+  useEffect(() => { save('current', currentId); setStars(raw('stars.' + currentId, {})); }, [currentId]);
   useEffect(() => {
     const t = setTimeout(() => setNoVoice(!voice.hasTts() || !voice.hasArabicVoice()), 2000);
     return () => clearTimeout(t);
   }, []);
   useEffect(() => { voice.stop(); window.scrollTo(0, 0); }, [screen]);
 
-  if (!profile || editing)
+  const updateProfile = (p: Profile) => setProfiles((list) => list.map((x) => (x.id === p.id ? p : x)));
+  const choose = (id: string) => { setCurrentId(id); setScreen({ s: 'home' }); };
+
+  if (screen.s === 'edit' || !profile) {
+    const editing = screen.s === 'edit' && screen.id ? profiles.find((p) => p.id === screen.id) ?? null : null;
     return (
       <Welcome
-        initial={profile}
-        onDone={(p) => { if (!profile) setSettings((s) => ({ ...s, wordByWord: p.age === 6 })); setProfile(p); save('profile', p); setEditing(false); setScreen({ s: 'home' }); }}
-        onCancel={profile ? () => setEditing(false) : undefined}
+        initial={editing}
+        first={profiles.length === 0}
+        onDone={(p) => {
+          if (editing) { updateProfile({ ...editing, ...p }); setScreen({ s: profiles.length > 1 ? 'who' : 'home' }); return; }
+          const np: Profile = { ...p, id: newId() };
+          setProfiles((list) => [...list, np]);
+          choose(np.id);
+        }}
+        onCancel={profiles.length ? () => setScreen({ s: profiles.length > 1 ? 'who' : 'home' }) : undefined}
+        onDelete={editing && profiles.length > 1 ? () => {
+          try { localStorage.removeItem('iqra.stars.' + editing.id); } catch { /* */ }
+          const rest = profiles.filter((p) => p.id !== editing.id);
+          setProfiles(rest);
+          if (currentId === editing.id) setCurrentId(rest[0].id);
+          setScreen({ s: 'who' });
+        } : undefined}
       />
     );
+  }
+
+  if (screen.s === 'who')
+    return <Who profiles={profiles} onChoose={choose} onAdd={() => setScreen({ s: 'edit', id: null })} onEdit={(id) => setScreen({ s: 'edit', id })} />;
 
   const finish = (story: Story, correct: number, total: number) => {
     const r = correct / total;
     const st = r >= 0.85 ? 3 : r >= 0.6 ? 2 : 1;
-    setStars((s) => ({ ...s, [story.id]: Math.max(s[story.id] ?? 0, st) }));
+    const next = { ...stars, [story.id]: Math.max(stars[story.id] ?? 0, st) };
+    setStars(next);
+    save('stars.' + profile.id, next);
     setScreen({ s: 'result', story, correct, total });
   };
 
@@ -69,8 +119,10 @@ export default function App() {
         </div>
       )}
       {screen.s === 'home' && (
-        <Home profile={profile} stars={stars} settings={settings} setSettings={setSettings}
-          onOpen={(story) => setScreen({ s: 'intro', story })} onEdit={() => setEditing(true)} />
+        <Home profile={profile} stars={stars} settings={settings} setSettings={setSettings} updateProfile={updateProfile}
+          onOpen={(story) => setScreen({ s: 'intro', story })}
+          onEdit={() => setScreen({ s: 'edit', id: profile.id })}
+          onSwitch={() => setScreen({ s: 'who' })} />
       )}
       {screen.s === 'intro' && (
         <Intro story={screen.story} profile={profile} settings={settings}
@@ -97,6 +149,50 @@ export default function App() {
   );
 }
 
+function ConfirmDelete({ name, onDelete }: { name: string; onDelete: () => void }) {
+  const [ask, setAsk] = useState(false);
+  return ask ? (
+    <div className="confirm">
+      <p>حذف ملف {name} ونجومه؟ لا يمكن التراجع.</p>
+      <div className="row">
+        <button className="btn danger" onClick={onDelete}>نعم، احذف</button>
+        <button className="btn" onClick={() => setAsk(false)}>إلغاء</button>
+      </div>
+    </div>
+  ) : <button className="btn ghost" onClick={() => setAsk(true)}>🗑️ حذف هذا الملف</button>;
+}
+
+// ———————— من سيقرأ اليوم؟ ————————
+
+function Who({ profiles, onChoose, onAdd, onEdit }: { profiles: Profile[]; onChoose: (id: string) => void; onAdd: () => void; onEdit: (id: string) => void }) {
+  useEffect(() => { const t = setTimeout(() => voice.speak(P.who), 300); return () => clearTimeout(t); }, []);
+  return (
+    <div className="app who">
+      <div className="logo">📖⭐</div>
+      <h1>مَنْ سَيَقْرَأُ الْيَوْمَ؟</h1>
+      <div className="kids">
+        {profiles.map((p) => {
+          const total = Object.values(raw<Stars>('stars.' + p.id, {})).reduce((a, b) => a + b, 0);
+          return (
+            <div key={p.id} className="kid" style={{ ['--c' as string]: LEVELS[p.age].color }}>
+              <button className="kid-main" onClick={() => { voice.sfx.tap(); onChoose(p.id); }}>
+                <span className="kid-face">{avatarOf(p)}</span>
+                <b>{p.name}</b>
+                <small>{n(p.age)} سَنَوَاتٍ • ⭐ {n(total)}</small>
+              </button>
+              <button className="kid-edit" onClick={() => onEdit(p.id)} aria-label={`تعديل ملف ${p.name}`}>✏️</button>
+            </div>
+          );
+        })}
+        <button className="kid add" onClick={onAdd}>
+          <span className="kid-face">➕</span>
+          <b>طِفْلٌ جَدِيدٌ</b>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function nextStory(s: Story): Story | undefined {
   const list = STORIES.filter((x) => x.age === s.age);
   return list[list.indexOf(s) + 1];
@@ -104,18 +200,21 @@ function nextStory(s: Story): Story | undefined {
 
 // ———————— الترحيب وتحديد العمر ————————
 
-function Welcome({ initial, onDone, onCancel }: { initial: Profile | null; onDone: (p: Profile) => void; onCancel?: () => void }) {
+type ProfileInput = Omit<Profile, 'id' | 'wordByWord'>;
+function Welcome({ initial, first, onDone, onCancel, onDelete }: {
+  initial: Profile | null; first: boolean; onDone: (p: ProfileInput) => void; onCancel?: () => void; onDelete?: () => void;
+}) {
   const [name, setName] = useState(initial?.name ?? '');
   const [gender, setGender] = useState<Gender | null>(initial?.gender ?? null);
   const [age, setAge] = useState<Age | null>(initial?.age ?? null);
   const ok = name.trim() && gender && age;
-  useEffect(() => { if (!initial) setTimeout(() => voice.speak(P.welcome), 400); }, [initial]);
+  useEffect(() => { if (!initial) { const t = setTimeout(() => voice.speak(P.welcome), 400); return () => clearTimeout(t); } }, [initial]);
 
   return (
     <div className="app welcome">
       <div className="logo">📖⭐</div>
       <h1>اقْرَأْ وَارْتَقِ</h1>
-      <p className="sub">قِصَصٌ مُصَوَّرَةٌ نَتَعَلَّمُ بِهَا الْقِرَاءَةَ</p>
+      <p className="sub">{first ? 'قِصَصٌ مُصَوَّرَةٌ نَتَعَلَّمُ بِهَا الْقِرَاءَةَ' : initial ? `تعديل ملف ${initial.name}` : 'إضافة طفل جديد'}</p>
 
       <label className="field">
         <span>مَا اسْمُكَ؟</span>
@@ -148,15 +247,16 @@ function Welcome({ initial, onDone, onCancel }: { initial: Profile | null; onDon
         هَيَّا نَبْدَأُ! 🚀
       </button>
       {onCancel && <button className="btn ghost" onClick={onCancel}>رجوع</button>}
+      {onDelete && <ConfirmDelete name={initial!.name} onDelete={onDelete} />}
     </div>
   );
 }
 
 // ———————— المكتبة ————————
 
-function Home({ profile, stars, settings, setSettings, onOpen, onEdit }: {
-  profile: Profile; stars: Record<string, number>; settings: Settings; setSettings: (s: Settings) => void;
-  onOpen: (s: Story) => void; onEdit: () => void;
+function Home({ profile, stars, settings, setSettings, updateProfile, onOpen, onEdit, onSwitch }: {
+  profile: Profile; stars: Stars; settings: Settings; setSettings: (s: Settings) => void; updateProfile: (p: Profile) => void;
+  onOpen: (s: Story) => void; onEdit: () => void; onSwitch: () => void;
 }) {
   const [level, setLevel] = useState<Age>(profile.age);
   const [showSettings, setShowSettings] = useState(false);
@@ -172,7 +272,7 @@ function Home({ profile, stars, settings, setSettings, onOpen, onEdit }: {
   return (
     <div className="home">
       <header className="top">
-        <button className="avatar" onClick={onEdit} title="تعديل الملف">{profile.gender === 'f' ? '👧' : '👦'}</button>
+        <button className="avatar" onClick={onSwitch} title="تبديل الطفل" aria-label="تبديل الطفل">{avatarOf(profile)}<i>⇄</i></button>
         <div className="hello">
           <b>مَرْحَبًا يَا {profile.name}</b>
           <small>{n(profile.age)} سَنَوَاتٍ</small>
@@ -213,12 +313,14 @@ function Home({ profile, stars, settings, setSettings, onOpen, onEdit }: {
         ))}
       </div>
 
-      {showSettings && <SettingsSheet settings={settings} setSettings={setSettings} onClose={() => setShowSettings(false)} onEdit={onEdit} />}
+      {showSettings && <SettingsSheet settings={settings} setSettings={setSettings} profile={profile} updateProfile={updateProfile} onClose={() => setShowSettings(false)} onEdit={onEdit} />}
     </div>
   );
 }
 
-function SettingsSheet({ settings, setSettings, onClose, onEdit }: { settings: Settings; setSettings: (s: Settings) => void; onClose: () => void; onEdit: () => void }) {
+function SettingsSheet({ settings, setSettings, profile, updateProfile, onClose, onEdit }: {
+  settings: Settings; setSettings: (s: Settings) => void; profile: Profile; updateProfile: (p: Profile) => void; onClose: () => void; onEdit: () => void;
+}) {
   return (
     <div className="sheet-bg" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -234,8 +336,8 @@ function SettingsSheet({ settings, setSettings, onClose, onEdit }: { settings: S
         </label>
         <VoicePicker settings={settings} setSettings={setSettings} />
         <label className="set check">
-          <input type="checkbox" checked={settings.wordByWord} onChange={(e) => setSettings({ ...settings, wordByWord: e.target.checked })} />
-          <span>القراءة كلمةً كلمة (أوضح للمبتدئين)</span>
+          <input type="checkbox" checked={wordByWordOf(profile)} onChange={(e) => updateProfile({ ...profile, wordByWord: e.target.checked })} />
+          <span>القراءة كلمةً كلمة لـ{profile.name} (أوضح للمبتدئين)</span>
         </label>
         <label className="set check">
           <input type="checkbox" checked={settings.autoRead} onChange={(e) => setSettings({ ...settings, autoRead: e.target.checked })} />
@@ -246,7 +348,7 @@ function SettingsSheet({ settings, setSettings, onClose, onEdit }: { settings: S
           في المتصفحات الأخرى يُسجَّل صوت الطفل ليستمع إليه.
         </p>
         <div className="row">
-          <button className="btn" onClick={onEdit}>تغيير الاسم أو العمر</button>
+          <button className="btn" onClick={onEdit}>تعديل ملف {profile.name}</button>
           <button className="btn primary" onClick={onClose}>تم</button>
         </div>
       </div>
@@ -388,7 +490,7 @@ function Reader({ story, profile, settings, setSettings, onBack, onDone }: {
 
   const read = async () => {
     setPlaying(true);
-    await voice.readAlong(words, setCur, { rate: settings.rate, wordByWord: settings.wordByWord });
+    await voice.readAlong(words, setCur, { rate: settings.rate, wordByWord: wordByWordOf(profile) });
     setPlaying(false);
   };
   const stopAll = () => { voice.stop(); setPlaying(false); setCur(-1); recRef.current?.stop(); };

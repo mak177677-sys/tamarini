@@ -52,6 +52,25 @@ input { font: inherit; }
 .age small { font-size: 16px; }
 .age.on { border-color: var(--c); transform: scale(1.05); }
 
+/* من سيقرأ اليوم؟ */
+.who { display: flex; flex-direction: column; align-items: stretch; padding-top: 30px; }
+.who .logo { font-size: 56px; text-align: center; animation: bob 2.4s ease-in-out infinite; }
+.who h1 { text-align: center; font-size: 38px; margin: 4px 0 18px; color: #E07A1F; }
+.kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.kid { position: relative; background: #fff; border-radius: 26px; border-top: 10px solid var(--c, #F1E3C1); box-shadow: 0 6px 0 #E6D5B0; display: flex; flex-direction: column; align-items: center; padding: 14px 8px; animation: pop 0.4s both; }
+.kid-main { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+.kid-face { font-size: 64px; line-height: 1.2; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.kid b { font-size: 24px; }
+.kid small { color: var(--soft); font-size: 15px; }
+.kid-edit { position: absolute; top: 6px; inset-inline-end: 8px; font-size: 18px; width: 36px; height: 36px; border-radius: 50%; background: #FFF4D6; }
+.kid.add { border-top-style: dashed; justify-content: center; color: var(--soft); }
+.avatar { position: relative; }
+.avatar i { position: absolute; bottom: -4px; inset-inline-end: -4px; font-style: normal; font-size: 13px; background: var(--brand); color: #3D2C00; border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; }
+.confirm { background: #FFE3EA; border-radius: 16px; padding: 10px 14px; margin-top: 10px; text-align: center; }
+.confirm p { margin: 0 0 8px; }
+.confirm .row { justify-content: center; }
+.btn.danger { background: var(--bad); color: #fff; box-shadow: 0 4px 0 #B8204A; }
+
 /* المكتبة */
 .top { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; background: #fff; font-size: 30px; box-shadow: 0 3px 0 #E6D5B0; }
