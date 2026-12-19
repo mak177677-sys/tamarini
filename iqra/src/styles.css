@@ -260,4 +260,44 @@ em { font-style: normal; color: #E63946; }
   .opt-main { font-size: 23px; }
   .big-letter { width: 96px; height: 96px; font-size: 66px; }
 }
+
+/* ===== أسلوب المكعّبات ===== */
+.scene.blocky .bl-arm, .scene.blocky .bl-leg, .scene.blocky .bl-mouth, .scene.blocky .bl-eyes, .scene.blocky .bl-wing, .scene.blocky .bl-cheer { transform-box: fill-box; }
+.scene.blocky .bl-arm, .scene.blocky .bl-cheer { transform-origin: 50% 0; }
+.scene.blocky .bl-arm-l { animation: blArm 2.4s ease-in-out infinite; }
+.scene.blocky .bl-arm-r { animation: blArm 2.4s ease-in-out infinite reverse; }
+.scene.blocky .bl-cheer { transform-origin: 50% 100%; animation: blCheer 0.45s steps(2) infinite; }
+.scene.blocky .bl-cheer.bl-arm-r { animation-delay: 0.22s; }
+.scene.blocky .bl-eyes { transform-origin: center; animation: blBlink 3.6s steps(1) infinite; }
+.scene.blocky .bl-wing { transform-origin: 0 0; animation: blWing 1.8s steps(2) infinite; }
+.scene.blocky .anim-walk { animation: blStep 0.5s steps(2) infinite; }
+.scene.blocky .anim-walk .bl-leg-l { animation: blLeg 0.5s steps(2) infinite; }
+.scene.blocky .anim-walk .bl-leg-r { animation: blLeg 0.5s steps(2) infinite 0.25s; }
+.scene.blocky .anim-walk .bl-arm-l { animation: blSwing 0.5s steps(2) infinite; }
+.scene.blocky .anim-walk .bl-arm-r { animation: blSwing 0.5s steps(2) infinite 0.25s; }
+.scene.blocky .anim-swim .bl-duck-leg { display: none; }
+.scene.blocky .anim-swim .bl-wing { animation-duration: 0.9s; }
+.scene.blocky .anim-hop { animation: blHop 0.8s steps(4) infinite; }
+.scene.blocky.talking .person { animation: none; }
+.scene.blocky .bl-mouth { transform-origin: 50% 0; }
+.scene.blocky.talking .bl-mouth { animation: blTalk 0.32s steps(2) infinite; }
+.scene.blocky .bl-shimmer rect { animation: blShimmer 1.6s steps(2) infinite; }
+.scene.blocky .cloud { animation: blDrift 12s steps(12) infinite alternate; }
+.scene.blocky .bl-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: blSway 2.4s steps(3) infinite alternate; }
+.scene.blocky .bl-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: blFire 0.5s steps(2) infinite; }
+.scene.blocky .sprout { transform-origin: 50% 100%; }
+@keyframes blSway { 0% { transform: skewX(-6deg); } 100% { transform: skewX(6deg); } }
+@keyframes blFire { 0% { transform: scale(1, 1); } 100% { transform: scale(0.9, 1.12); } }
+@keyframes blArm { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
+@keyframes blSwing { 0% { transform: rotate(-25deg); } 100% { transform: rotate(25deg); } }
+@keyframes blCheer { 0% { transform: translateY(0); } 100% { transform: translateY(-1.5px); } }
+@keyframes blBlink { 0%, 92% { transform: scaleY(1); } 94%, 100% { transform: scaleY(0.1); } }
+@keyframes blWing { 0% { transform: rotate(0); } 100% { transform: rotate(-18deg); } }
+@keyframes blStep { 0% { transform: translateY(0); } 100% { transform: translateY(-4px); } }
+@keyframes blLeg { 0% { transform: translateY(0); } 100% { transform: translateY(-1px); } }
+@keyframes blHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+@keyframes blTalk { 0% { transform: scaleY(1); } 100% { transform: scaleY(2.2); } }
+@keyframes blShimmer { 0% { opacity: 0.9; } 100% { opacity: 0.25; } }
+@keyframes blDrift { 0% { transform: translateX(0); } 100% { transform: translateX(24px); } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
