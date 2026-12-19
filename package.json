@@ -7,13 +7,16 @@
     "images": "node scripts/fetch-images.mjs",
     "icons": "node scripts/make-icons.mjs",
     "dev": "vite",
-    "build": "npm run images && npm run icons && tsc -b && vite build && npm run build:tv",
+    "build": "npm run images && npm run icons && tsc -b && vite build && npm run build:tv && npm run build:iqra",
     "preview": "vite preview",
     "dev:tv": "vite --config tv/vite.config.ts",
-    "build:tv": "node tv/scripts/icons.mjs && tsc -p tv && vite build --config tv/vite.config.ts"
+    "build:tv": "node tv/scripts/icons.mjs && tsc -p tv && vite build --config tv/vite.config.ts",
+    "dev:iqra": "vite --config iqra/vite.config.ts",
+    "build:iqra": "node iqra/scripts/icons.mjs && tsc -p iqra && vite build --config iqra/vite.config.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/noto-naskh-arabic": "^5.3.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^1.1.7",
     "hls.js": "^1.7.5",
