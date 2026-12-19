@@ -988,7 +988,7 @@ function BikeRider({ s }: { s: number }) {
 for (const [e, h] of Object.entries(HD)) SPRITES[e] = G(h.k, h.layers.map(([c, r]) => [c ?? undefined, r]), h.pal);
 
 export function blockyItem(e: string, s: number, hero: 'boy' | 'girl' = 'boy'): React.ReactNode | null {
-  if (hasVoxel(e)) return <VoxelItem e={e} s={s} />;
+  if (hasVoxel(e)) return <VoxelItem e={e} s={s} hero={hero} />;
   if (e.startsWith('🚴')) return <BikeRider s={s} />;
   const f = FACES[e];
   if (f) {
