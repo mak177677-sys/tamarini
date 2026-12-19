@@ -1,3 +1,4 @@
+import type React from 'react';
 import type { Bg, Item } from './stories';
 
 // خلفيات مرسومة بـ SVG وعناصر (رموز تعبيرية أو رسوم خاصة) موضوعة فوقها
@@ -131,6 +132,9 @@ function Background({ bg }: { bg: Bg }) {
       return (<><Sky top="#BFD7EA" bottom="#EEF6FB" /><Cloud x={100} y={35} c="#F8F9FA" /><Cloud x={290} y={45} s={1.2} c="#F8F9FA" />
         <path d="M0 170 C 120 150 260 180 400 160 V250 H0 Z" fill="#FFFFFF" /><path d="M0 210 C 120 200 260 215 400 205 V250 H0 Z" fill="#E8F1F8" />
         <g className="snow" fill="#fff">{Array.from({ length: 24 }, (_, i) => <circle key={i} cx={(i * 47) % 400} cy={(i * 31) % 160} r="2.5" />)}</g></>);
+    case 'sky':
+      return (<><Sky top="#5DADE2" bottom="#D6EAF8" /><Sun x={60} y={50} /><Cloud x={300} y={60} s={1.3} /><Cloud x={160} y={110} s={0.9} />
+        <path d="M0 230 C 100 215 300 240 400 225 V250 H0 Z" fill="#8BD46E" /></>);
     case 'sunset':
       return (<><Sky top="#FF9E80" bottom="#FFE0B2" /><circle cx="200" cy="170" r="45" fill="#FFB74D" /><Grass y={175} c1="#7CB518" c2="#5C8001" />
         <Tree x={40} y={150} s={0.8} /><Tree x={365} y={150} s={0.8} /></>);
@@ -138,11 +142,19 @@ function Background({ bg }: { bg: Bg }) {
 }
 
 function Special({ id }: { id: string }) {
+  if (id === '@leaves')
+    return (
+      <g>
+        <path d="M0 -14 V-34" stroke="#2D6A4F" strokeWidth="3" />
+        <ellipse cx="-9" cy="-36" rx="10" ry="5" fill="#52B788" transform="rotate(-25 -9 -36)" />
+        <ellipse cx="9" cy="-36" rx="10" ry="5" fill="#52B788" transform="rotate(25 9 -36)" />
+      </g>
+    );
   if (id === '@pot' || id === '@sprout')
     return (
       <g>
         {id === '@sprout' && (
-          <g>
+          <g className="sprout">
             <path d="M0 -14 V-34" stroke="#2D6A4F" strokeWidth="3" />
             <ellipse cx="-9" cy="-36" rx="10" ry="5" fill="#52B788" transform="rotate(-25 -9 -36)" />
             <ellipse cx="9" cy="-36" rx="10" ry="5" fill="#52B788" transform="rotate(25 9 -36)" />
@@ -153,24 +165,60 @@ function Special({ id }: { id: string }) {
         <rect x="-24" y="-19" width="48" height="7" rx="3" fill="#F4A261" />
       </g>
     );
+  // نافذة مرسومة (بدل رمز النافذة غير المتوفر في ويندوز 10)
+  if (id === '@window')
+    return (
+      <g>
+        <rect x="-30" y="-26" width="60" height="52" rx="3" fill="#BDE0FE" stroke="#9C6644" strokeWidth="6" />
+        <path d="M0 -26 V26 M-30 0 H30" stroke="#9C6644" strokeWidth="4" />
+        <path d="M-24 -20 L-12 -20 L-24 -8 Z M6 -20 L18 -20 L6 -8 Z" fill="#fff" opacity="0.7" />
+        <rect x="-36" y="26" width="72" height="7" rx="2" fill="#B5793F" />
+      </g>
+    );
+  if (id === '@rock')
+    return <path d="M-26 14 C -28 -4 -14 -16 0 -14 C 16 -18 28 -2 26 14 Z" fill="#9A8C98" stroke="#6D6875" strokeWidth="2" />;
+  if (id === '@bubble')
+    return <circle r="8" fill="#E0F7FF" fillOpacity="0.5" stroke="#fff" strokeWidth="2" />;
   return null;
 }
 
-export default function Scene({ bg, items, label }: { bg: Bg; items: Item[]; label?: string }) {
+const PEOPLE = /^(👦|👧|👩|👨|👴|🧒|😄|😃|😊|😟|😶|🚴)/u;
+
+/**
+ * المشهد: خلفية + عناصر. لكل عنصر طبقات حركة متداخلة:
+ * دخول (يظهر العنصر بقفزة أو ينزلق من جانب) ← انتقال من مكانه إلى «to» ← حركة متكرّرة (anim) ← قلب الاتجاه.
+ */
+export default function Scene({ bg, items, label, talking }: { bg: Bg; items: Item[]; label?: string; talking?: boolean }) {
   return (
-    <svg className="scene" viewBox="0 0 400 250" role="img" aria-label={label} preserveAspectRatio="xMidYMid slice">
-      <Background bg={bg} />
-      {items.map(([e, x, y, s = 1, anim], i) => (
-        <g key={i} transform={`translate(${x} ${y})`}>
-          <g className={anim ? `anim-${anim}` : undefined} style={{ animationDelay: `${i * 0.25}s` }}>
-            {e.startsWith('@') ? (
-              <g transform={`scale(${s * 1.3})`}><Special id={e} /></g>
-            ) : (
-              <text fontSize={44 * s} textAnchor="middle" dominantBaseline="central" className="emoji">{e}</text>
-            )}
+    <svg className={`scene ${talking ? 'talking' : ''}`} viewBox="0 0 400 250" role="img" aria-label={label} preserveAspectRatio="xMidYMid slice">
+      <g className="bgz"><Background bg={bg} /></g>
+      {items.map(([e, x, y, s = 1, anim, fx = {}], i) => {
+        const enter = fx.enter ?? 'pop';
+        const inDelay = !fx.to && fx.delay ? fx.delay : i * 0.15;
+        // الحركة المتكرّرة تبدأ بعد ظهور العنصر (والنموّ بعد ظهوره مباشرة)
+        const animDelay = anim === 'grow' ? inDelay + 0.2 : inDelay + 0.5 + (i % 3) * 0.2;
+        const move = fx.to
+          ? ({ '--dx': `${fx.to[0] - x}px`, '--dy': `${fx.to[1] - y}px`, '--dur': `${fx.dur ?? 2.5}s`, '--dl': `${fx.delay ?? 0.6 + i * 0.15}s` } as React.CSSProperties)
+          : undefined;
+        const body = e.startsWith('@') ? (
+          <g transform={`scale(${s * 1.3})`}><Special id={e} /></g>
+        ) : (
+          <text fontSize={44 * s} textAnchor="middle" dominantBaseline="central" className="emoji">{e}</text>
+        );
+        return (
+          <g key={i} transform={`translate(${x} ${y})`}>
+            <g className={move ? 'mv' : undefined} style={move}>
+              <g className={`in in-${enter}`} style={{ animationDelay: `${inDelay}s` }}>
+                <g className={anim ? `anim-${anim}` : undefined} style={{ animationDelay: `${animDelay}s` }}>
+                  <g className={PEOPLE.test(e) ? 'person' : undefined}>
+                    <g transform={fx.flip ? 'scale(-1 1)' : undefined}>{body}</g>
+                  </g>
+                </g>
+              </g>
+            </g>
           </g>
-        </g>
-      ))}
+        );
+      })}
     </svg>
   );
 }

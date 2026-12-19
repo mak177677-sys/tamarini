@@ -477,7 +477,7 @@ function Reader({ story, profile, settings, setSettings, onBack, onDone }: {
       <div className="progress"><span style={{ width: `${((p + 1) / story.pages.length) * 100}%` }} /></div>
 
       <div className="page" key={p}>
-        <Scene bg={page.bg} items={page.items} label={page.text} />
+        <Scene bg={page.bg} items={page.items} label={page.text} talking={playing} />
         <p className={`text age${story.age}`}>
           {words.map((w, i) => (
             <button key={i}
