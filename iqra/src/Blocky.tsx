@@ -1,5 +1,7 @@
 import type React from 'react';
 import type { Bg } from './stories';
+import { HD } from './hd';
+import { hasVoxel, VoxelItem } from './Voxel';
 
 // أسلوب «المكعّبات»: شخصيات وخلفيات مرسومة بمربعات (بكسل) بتصميم خاص بالتطبيق.
 // كل رسم إمّا مستطيلات [x, y, عرض, ارتفاع, لون] أو شبكة نصية: كل حرف لون من اللوحة، والنقطة فراغ.
@@ -982,7 +984,11 @@ function BikeRider({ s }: { s: number }) {
 }
 
 /** عنصر بأسلوب المكعّبات، أو null إن لم يكن له رسم (فيُعرض الرمز العادي) */
+// الحيوانات المرسومة بتفصيل أعلى تحلّ محل الرسوم البسيطة
+for (const [e, h] of Object.entries(HD)) SPRITES[e] = G(h.k, h.layers.map(([c, r]) => [c ?? undefined, r]), h.pal);
+
 export function blockyItem(e: string, s: number, hero: 'boy' | 'girl' = 'boy'): React.ReactNode | null {
+  if (hasVoxel(e)) return <VoxelItem e={e} s={s} hero={hero} />;
   if (e.startsWith('🚴')) return <BikeRider s={s} />;
   const f = FACES[e];
   if (f) {

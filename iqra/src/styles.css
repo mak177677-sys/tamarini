@@ -291,6 +291,8 @@ em { font-style: normal; color: #E63946; }
 @keyframes blArm { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
 @keyframes blSwing { 0% { transform: rotate(-25deg); } 100% { transform: rotate(25deg); } }
 @keyframes blCheer { 0% { transform: translateY(0); } 100% { transform: translateY(-1.5px); } }
+.scene.blocky .bl-lids { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: blLids 3.6s steps(1) infinite; }
+@keyframes blLids { 0%, 93% { transform: scaleY(0); } 95%, 100% { transform: scaleY(1); } }
 @keyframes blBlink { 0%, 92% { transform: scaleY(1); } 94%, 100% { transform: scaleY(0.1); } }
 @keyframes blWing { 0% { transform: rotate(0); } 100% { transform: rotate(-18deg); } }
 @keyframes blStep { 0% { transform: translateY(0); } 100% { transform: translateY(-4px); } }
