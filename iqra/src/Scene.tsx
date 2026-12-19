@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { Bg, Item } from './stories';
+import { BlockyBackground, blockyItem } from './Blocky';
 
 // خلفيات مرسومة بـ SVG وعناصر (رموز تعبيرية أو رسوم خاصة) موضوعة فوقها
 
@@ -188,10 +189,10 @@ const PEOPLE = /^(👦|👧|👩|👨|👴|🧒|😄|😃|😊|😟|😶|🚴)/u
  * المشهد: خلفية + عناصر. لكل عنصر طبقات حركة متداخلة:
  * دخول (يظهر العنصر بقفزة أو ينزلق من جانب) ← انتقال من مكانه إلى «to» ← حركة متكرّرة (anim) ← قلب الاتجاه.
  */
-export default function Scene({ bg, items, label, talking }: { bg: Bg; items: Item[]; label?: string; talking?: boolean }) {
+export default function Scene({ bg, items, label, talking, blocky }: { bg: Bg; items: Item[]; label?: string; talking?: boolean; blocky?: boolean }) {
   return (
-    <svg className={`scene ${talking ? 'talking' : ''}`} viewBox="0 0 400 250" role="img" aria-label={label} preserveAspectRatio="xMidYMid slice">
-      <g className="bgz"><Background bg={bg} /></g>
+    <svg className={`scene ${talking ? 'talking' : ''} ${blocky ? 'blocky' : ''}`} viewBox="0 0 400 250" role="img" aria-label={label} preserveAspectRatio="xMidYMid slice">
+      <g className="bgz">{(blocky && BlockyBackground({ bg })) || <Background bg={bg} />}</g>
       {items.map(([e, x, y, s = 1, anim, fx = {}], i) => {
         const enter = fx.enter ?? 'pop';
         const inDelay = !fx.to && fx.delay ? fx.delay : i * 0.15;
@@ -200,11 +201,11 @@ export default function Scene({ bg, items, label, talking }: { bg: Bg; items: It
         const move = fx.to
           ? ({ '--dx': `${fx.to[0] - x}px`, '--dy': `${fx.to[1] - y}px`, '--dur': `${fx.dur ?? 2.5}s`, '--dl': `${fx.delay ?? 0.6 + i * 0.15}s` } as React.CSSProperties)
           : undefined;
-        const body = e.startsWith('@') ? (
+        const body = (blocky && blockyItem(e, s)) || (e.startsWith('@') ? (
           <g transform={`scale(${s * 1.3})`}><Special id={e} /></g>
         ) : (
           <text fontSize={44 * s} textAnchor="middle" dominantBaseline="central" className="emoji">{e}</text>
-        );
+        ));
         return (
           <g key={i} transform={`translate(${x} ${y})`}>
             <g className={move ? 'mv' : undefined} style={move}>

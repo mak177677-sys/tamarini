@@ -30,6 +30,7 @@ export type Story = {
   title: string;
   cover: string;
   color: string;
+  look?: 'blocky'; // أسلوب الرسم: مكعّبات
   letter?: { ch: string; name: string; harakat: string[]; forms: string };
   words: [string, string][]; // [كلمة، رمز]
   pages: Page[];
@@ -45,14 +46,14 @@ export const LEVELS: Record<Age, { name: string; desc: string; color: string }> 
 export const STORIES: Story[] = [
   // ———————————— 6 سنوات ————————————
   {
-    id: 'badr-duck', age: 6, title: 'بَطَّةُ بَدْرٍ', cover: '🦆', color: '#FFD166',
+    id: 'badr-duck', age: 6, title: 'بَطَّةُ بَدْرٍ', cover: '🦆', color: '#FFD166', look: 'blocky',
     letter: { ch: 'ب', name: 'الْبَاءُ', harakat: ['بَ', 'بُ', 'بِ'], forms: 'بـ ـبـ ـب ب' },
     words: [['بَطَّةٌ', '🦆'], ['بَيْتٌ', '🏠'], ['بَابٌ', '🚪']],
     pages: [
       { text: 'هَذَا بَدْرٌ.', bg: 'home', items: [['👦', 200, 165, 2.2, 'bob', { enter: 'left' }]] },
       { text: 'عِنْدَ بَدْرٍ بَطَّةٌ.', bg: 'garden', items: [['👦', 150, 165, 2], ['🦆', 265, 190, 1.4, 'walk', { enter: 'right' }]] },
       { text: 'الْبَطَّةُ تُحِبُّ الْمَاءَ.', bg: 'pond', items: [['🦆', 200, 175, 1.6, 'swim'], ['💧', 120, 90, 0.8, 'fall'], ['💧', 290, 70, 0.7, 'fall'], ['💧', 200, 60, 0.6, 'fall']] },
-      { text: 'ذَهَبَتِ الْبَطَّةُ إِلَى الْبِرْكَةِ.', bg: 'pond', items: [['🌳', 60, 120, 2.2, 'sway'], ['🌷', 110, 200, 0.8, 'sway'], ['🦆', 370, 165, 1.3, 'walk', { to: [215, 185], dur: 3.5 }]] },
+      { text: 'ذَهَبَتِ الْبَطَّةُ إِلَى الْبِرْكَةِ.', bg: 'pond', items: [['🌳', 60, 120, 2.2, 'sway'], ['🌷', 30, 205, 0.8, 'sway'], ['🦆', 370, 165, 1.3, 'walk', { to: [215, 185], dur: 3.5 }]] },
       { text: 'سَبَحَتِ الْبَطَّةُ، وَضَحِكَ بَدْرٌ.', bg: 'pond', items: [['🦆', 250, 185, 1.3, 'swim'], ['😄', 95, 120, 1.8, 'hop'], ['@bubble', 215, 195, 0.8, 'bob'], ['💦', 300, 165, 0.8, 'pulse']] },
     ],
     questions: [
