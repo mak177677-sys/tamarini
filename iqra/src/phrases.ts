@@ -10,6 +10,7 @@ export const TEST_SENTENCE = 'قَرَأَ الطِّفْلُ الصَّغِير
 
 export const P = {
   welcome: 'مَرْحَبًا! مَا اسْمُكَ؟ وَكَمْ عُمُرُكَ؟',
+  who: 'مَنْ سَيَقْرَأُ الْيَوْمَ؟',
   boy: 'وَلَدٌ',
   girl: 'بِنْتٌ',
   ages: ['سِتُّ سَنَوَاتٍ', 'سَبْعُ سَنَوَاتٍ', 'ثَمَانِي سَنَوَاتٍ'],
@@ -54,7 +55,7 @@ export function allClips(stories: Story[]): Clip[] {
   };
   const both = (f: (x: Gender) => string | string[]) => (['m', 'f'] as Gender[]).forEach((x) => [f(x)].flat().forEach((t) => add(t)));
 
-  [P.welcome, P.boy, P.girl, P.rateTest, TEST_SENTENCE, ...P.ages].forEach((t) => add(t));
+  [P.welcome, P.who, P.boy, P.girl, P.rateTest, TEST_SENTENCE, ...P.ages].forEach((t) => add(t));
   [P.home, P.learnWords, P.readNone, P.readPerfect, P.readGood, P.readWeak, P.praise, P.retry].forEach(both);
   [1, 2, 3].forEach((n) => both((x) => P.result(n, x)));
 
