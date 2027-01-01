@@ -433,6 +433,12 @@ function car(): Model {
   return m;
 }
 
+function earth(): Model {
+  const m = new Model();
+  m.ell(6, 6, 6, 6.2, 6.2, 6.2, (x, y, z) => (Math.sin(x * 0.9 + z * 0.5) + Math.cos(y * 0.8 - z * 0.6) > 0.7 ? pickC(['#52B788', '#40916C'], x, y, z) : y > 10 ? '#FFFFFF' : pickC(['#3A86FF', '#2F6FD6'], x, y, z)));
+  return m;
+}
+
 // ===== الجدول =====
 type Def = { k: number; make: () => Model; noise?: boolean };
 const ANIMALS: Record<string, Def> = {
@@ -442,7 +448,7 @@ const ANIMALS: Record<string, Def> = {
   '🐟': { k: 0.6, make: fish }, '🐔': { k: 0.9, make: () => hen(false) }, '🐓': { k: 1, make: () => hen(true) },
   '🐄': { k: 1.05, make: cow },
   '🌳': { k: 1, make: tree, noise: true }, '🌴': { k: 1.2, make: palm }, '☁️': { k: 0.55, make: cloudM },
-  '🍎': { k: 0.72, make: apple }, '🏠': { k: 1, make: house }, '🚗': { k: 0.8, make: car }, '🐘': { k: 0.9, make: elephant }, '🐪': { k: 1, make: camel },
+  '🍎': { k: 0.72, make: apple }, '🏠': { k: 1, make: house }, '🚗': { k: 0.8, make: car }, '🌍': { k: 1, make: earth }, '🐘': { k: 0.9, make: elephant }, '🐪': { k: 1, make: camel },
 };
 const PEOPLE: Record<string, Kind> = { '👦': 'boy', '👧': 'girl', '👩': 'mom', '👨': 'dad', '👴': 'grandpa', '👩‍🏫': 'teacher', '🧒': 'kid' };
 const FACES: Record<string, [Expr, boolean]> = {
