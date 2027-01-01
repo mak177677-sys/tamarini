@@ -295,7 +295,25 @@ function tone(freqs: number[], dur = 0.12, type: OscillatorType = 'sine', gap = 
     });
   } catch { /* */ }
 }
+/** صوت فرقعة قصير (ضجيج يخفت بسرعة) */
+function burst(dur = 0.16) {
+  try {
+    ctx ??= new AudioContext();
+    const n = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+    const src = ctx.createBufferSource();
+    const g = ctx.createGain();
+    g.gain.value = 0.6;
+    src.buffer = buf;
+    src.connect(g).connect(ctx.destination);
+    src.start();
+  } catch { /* */ }
+}
+
 export const sfx = {
+  pop: () => { burst(); tone([1320, 1760, 2093], 0.14, 'triangle', 0.07); },
   correct: () => tone([660, 880, 1175], 0.18, 'triangle'),
   wrong: () => tone([260, 200], 0.22, 'sawtooth', 0.14),
   tap: () => tone([520], 0.06, 'sine'),

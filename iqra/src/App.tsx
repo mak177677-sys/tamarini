@@ -630,9 +630,10 @@ function Reader({ story, profile, settings, setSettings, onBack, onDone }: {
 
 function Quiz({ story, profile, onBack, onDone }: { story: Story; profile: Profile; settings: Settings; onBack: () => void; onDone: (correct: number, total: number) => void }) {
   const [i, setI] = useState(0);
-  const [score, setScore] = useState(0);
-  const [tried, setTried] = useState(false);
-  const [solved, setSolved] = useState(false);
+  const [result, setResult] = useState<'' | 'ok' | 'bad'>('');
+  const score = useRef(0);
+  const marks = useRef<('ok' | 'bad')[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
   const q = story.questions[i];
   const total = story.questions.length;
 
@@ -644,38 +645,39 @@ function Quiz({ story, profile, onBack, onDone }: { story: Story; profile: Profi
   };
 
   useEffect(() => {
-    setTried(false); setSolved(false);
+    setResult('');
     const t = setTimeout(sayPrompt, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
-
-  const answer = (right: boolean) => {
-    if (solved) return false;
-    if (right) {
-      voice.sfx.correct();
-      if (!tried) setScore((s) => s + 1);
-      setSolved(true);
-      voice.speak(pick(P.praise(profile.gender)));
-    } else {
-      voice.sfx.wrong();
-      setTried(true);
-      voice.speak(P.retry(profile.gender));
-    }
-    return right;
-  };
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const next = () => {
+    clearTimeout(timer.current);
     voice.stop();
     if (i + 1 < total) setI(i + 1);
-    else onDone(score, total);
+    else onDone(score.current, total);
+  };
+
+  /** محاولة واحدة لكل سؤال: الصحيح يُفرقع البالونة، والخطأ يعرض الجواب ثم ينتقل للسؤال التالي */
+  const answer = async (right: boolean, correct: string) => {
+    if (result) return;
+    setResult(right ? 'ok' : 'bad');
+    marks.current[i] = right ? 'ok' : 'bad';
+    voice.stop();
+    if (right) { voice.sfx.pop(); voice.sfx.correct(); score.current++; }
+    else voice.sfx.wrong();
+    const t0 = Date.now();
+    const text = right ? pick(P.praise(profile.gender)) : `${P.answerWas} ${correct}`;
+    await Promise.race([voice.speak(text, { rate: 0.85 }), new Promise((r) => setTimeout(r, 5000))]);
+    timer.current = setTimeout(next, Math.max(500, (right ? 2000 : 2400) - (Date.now() - t0)));
   };
 
   return (
     <div className="quiz" style={{ ['--c' as string]: story.color }}>
-      <Bar onBack={onBack} title={`أَسْئِلَةُ: ${story.title}`} />
+      <Bar onBack={() => { clearTimeout(timer.current); onBack(); }} title={`أَسْئِلَةُ: ${story.title}`} />
       <div className="dots">
-        {story.questions.map((_, k) => <span key={k} className={k < i ? 'done' : k === i ? 'cur' : ''} />)}
+        {story.questions.map((_, k) => <span key={k} className={k < i ? `done ${marks.current[k] ?? ''}` : k === i ? 'cur' : ''} />)}
       </div>
 
       <div className="qcard" key={i}>
@@ -693,12 +695,12 @@ function Quiz({ story, profile, onBack, onDone }: { story: Story; profile: Profi
           <p className="qtext">{q.q}</p>
         )}
 
-        {(q.t === 'choice' || q.t === 'listen' || q.t === 'pic') && <Options key={i} q={q} onAnswer={answer} />}
-        {q.t === 'tf' && <TrueFalse key={i} a={q.a} onAnswer={answer} />}
+        {(q.t === 'choice' || q.t === 'listen' || q.t === 'pic') && <Options key={i} q={q} result={result} onAnswer={answer} />}
+        {q.t === 'tf' && <TrueFalse key={i} a={q.a} result={result} onAnswer={answer} />}
         {q.t === 'order' && <Order key={i} words={q.w} onAnswer={answer} gender={profile.gender} />}
       </div>
 
-      {solved && (
+      {result && (
         <button className="btn primary huge pop" onClick={next}>
           {i + 1 < total ? 'السُّؤَالُ التَّالِي ←' : 'النَّتِيجَةُ 🏆'}
         </button>
@@ -707,21 +709,28 @@ function Quiz({ story, profile, onBack, onDone }: { story: Story; profile: Profi
   );
 }
 
-function Options({ q, onAnswer }: { q: Extract<Question, { t: 'choice' | 'listen' | 'pic' }>; onAnswer: (r: boolean) => boolean }) {
-  const opts = useMemo(() => shuffle(q.o.map((o, idx) => ({ o, ok: idx === 0 }))), [q]);
-  const [state, setState] = useState<Record<number, 'ok' | 'bad'>>({});
+type BalloonItem = { label: string; emoji?: string; ok: boolean; say?: boolean };
+const BALLOON_COLORS = ['#FF5D73', '#3A86FF', '#2EC4B6', '#FFB703', '#9B5DE5', '#FB5607'];
+
+/** بالونات الإجابة: تطفو، والبالونة الصحيحة تنفجر بقصاصات ملوّنة */
+function Balloons({ items, result, onAnswer, pics }: { items: BalloonItem[]; result: '' | 'ok' | 'bad'; onAnswer: (right: boolean, correct: string) => void; pics?: boolean }) {
+  const [chosen, setChosen] = useState(-1);
+  const correct = items.find((x) => x.ok)!.label;
   return (
-    <div className={`options ${q.t === 'pic' ? 'pics' : ''}`}>
-      {opts.map(({ o, ok }, k) => {
-        const [emoji, ...rest] = o.split(' ');
-        const label = q.t === 'pic' ? rest.join(' ') : o;
+    <div className={`balloons ${pics ? 'pics' : ''} ${result ? 'done' : ''}`}>
+      {items.map((it, k) => {
+        const st = chosen === k ? (it.ok ? 'popped' : 'bad') : result === 'bad' && it.ok ? 'reveal' : '';
         return (
-          <div key={k} className={`opt ${state[k] ?? ''}`}>
-            <button className="opt-main" onClick={() => { if (state[k]) return; setState((s) => ({ ...s, [k]: onAnswer(ok) ? 'ok' : 'bad' })); }}>
-              {q.t === 'pic' && <span className="pic">{emoji}</span>}
-              <span>{label}</span>
+          <div key={k} className={`bwrap ${st} ${it.label.length > 16 ? 'long' : ''}`}
+            style={{ ['--bc' as string]: BALLOON_COLORS[k % BALLOON_COLORS.length], animationDelay: `${-k * 0.9}s` }}>
+            <button className="balloon" disabled={!!result}
+              onClick={() => { if (result) return; setChosen(k); onAnswer(it.ok, correct); }}>
+              {it.emoji && <span className="pic">{it.emoji}</span>}
+              <span className="blabel">{it.label}</span>
             </button>
-            {q.t !== 'listen' && <button className="opt-say" onClick={() => voice.speak(label, { rate: 0.75 })} aria-label="استمع">🔈</button>}
+            <span className="bstring" />
+            {it.say !== false && <button className="bsay" onClick={() => voice.speak(it.label, { rate: 0.75 })} aria-label="استمع">🔈</button>}
+            {st === 'popped' && <Burst />}
           </div>
         );
       })}
@@ -729,17 +738,48 @@ function Options({ q, onAnswer }: { q: Extract<Question, { t: 'choice' | 'listen
   );
 }
 
-function TrueFalse({ a, onAnswer }: { a: boolean; onAnswer: (r: boolean) => boolean }) {
-  const [state, setState] = useState<Record<string, 'ok' | 'bad'>>({});
-  const b = (v: boolean, label: string) => (
-    <button className={`opt tf ${state[String(v)] ?? ''}`} onClick={() => { if (state[String(v)]) return; setState((s) => ({ ...s, [String(v)]: onAnswer(v === a) ? 'ok' : 'bad' })); }}>
-      <span className="pic">{v ? '✅' : '❌'}</span><span>{label}</span>
-    </button>
+/** قصاصات احتفال تتطاير من مكان البالونة */
+function Burst() {
+  const bits = useMemo(() => Array.from({ length: 36 }, (_, i) => {
+    const a = (i / 36) * Math.PI * 2 + Math.random() * 0.4;
+    const d = 70 + Math.random() * 110;
+    return {
+      dx: Math.cos(a) * d, dy: Math.sin(a) * d - 40, r: Math.random() * 720 - 360,
+      c: ['#FF5D73', '#FFD166', '#06D6A0', '#3A86FF', '#9B5DE5', '#FB5607', '#FFFFFF'][i % 7],
+      w: 6 + Math.random() * 6, round: i % 4 === 0, delay: Math.random() * 0.08,
+    };
+  }), []);
+  return (
+    <div className="burst" aria-hidden>
+      {bits.map((b, i) => (
+        <span key={i} style={{
+          ['--dx' as string]: `${b.dx}px`, ['--dy' as string]: `${b.dy}px`, ['--r' as string]: `${b.r}deg`,
+          background: b.c, width: b.w, height: b.round ? b.w : b.w * 1.8, borderRadius: b.round ? '50%' : 2, animationDelay: `${b.delay}s`,
+        }} />
+      ))}
+      <b className="flash" />
+    </div>
   );
-  return <div className="options tfs">{b(true, 'صَحِيحٌ')}{b(false, 'خَطَأٌ')}</div>;
 }
 
-function Order({ words, onAnswer, gender }: { words: string[]; onAnswer: (r: boolean) => boolean; gender: Gender }) {
+function Options({ q, result, onAnswer }: { q: Extract<Question, { t: 'choice' | 'listen' | 'pic' }>; result: '' | 'ok' | 'bad'; onAnswer: (r: boolean, correct: string) => void }) {
+  const items = useMemo(() => shuffle(q.o.map((o, idx): BalloonItem => {
+    if (q.t !== 'pic') return { label: o, ok: idx === 0, say: q.t !== 'listen' };
+    const [emoji, ...rest] = o.split(' ');
+    return { label: rest.join(' '), emoji, ok: idx === 0 };
+  })), [q]);
+  return <Balloons items={items} result={result} onAnswer={onAnswer} pics={q.t === 'pic'} />;
+}
+
+function TrueFalse({ a, result, onAnswer }: { a: boolean; result: '' | 'ok' | 'bad'; onAnswer: (r: boolean, correct: string) => void }) {
+  const items = useMemo((): BalloonItem[] => [
+    { label: 'صَحِيحٌ', emoji: '✅', ok: a, say: false },
+    { label: 'خَطَأٌ', emoji: '❌', ok: !a, say: false },
+  ], [a]);
+  return <Balloons items={items} result={result} onAnswer={onAnswer} pics />;
+}
+
+function Order({ words, onAnswer, gender }: { words: string[]; onAnswer: (r: boolean, correct: string) => void; gender: Gender }) {
   const pool = useMemo(() => {
     let s = shuffle(words.map((w, i) => ({ w, i })));
     // تأكّد أن الترتيب الأوّلي ليس هو الصحيح
@@ -752,24 +792,25 @@ function Order({ words, onAnswer, gender }: { words: string[]; onAnswer: (r: boo
   useEffect(() => {
     if (chosen.length !== words.length || state === 'ok') return;
     const right = chosen.every((k, idx) => words[pool[k].i] === words[idx]);
-    const r = onAnswer(right);
-    setState(r ? 'ok' : 'bad');
-    if (r) voice.speak(words.join(' '), { rate: 0.8 });
-    else setTimeout(() => { setChosen([]); setState(''); }, 1100);
+    // محاولة واحدة: إن أخطأ الطفل يظهر الترتيب الصحيح ثم ننتقل
+    setState(right ? 'ok' : 'bad');
+    onAnswer(right, words.join(' '));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosen]);
 
   return (
     <div className="order">
+      {state === 'ok' && <div className="order-burst"><Burst /></div>}
       <div className={`answer-line ${state}`}>
         {chosen.length === 0 && <span className="placeholder">{g(gender, 'اضْغَطْ', 'اضْغَطِي')} عَلَى الْكَلِمَاتِ بِالتَّرْتِيبِ</span>}
         {chosen.map((k) => (
-          <button key={k} className="tile" onClick={() => state !== 'ok' && setChosen((c) => c.filter((x) => x !== k))}>{pool[k].w}</button>
+          <button key={k} className="tile" onClick={() => !state && setChosen((c) => c.filter((x) => x !== k))}>{pool[k].w}</button>
         ))}
       </div>
+      {state === 'bad' && <p className="order-right">✔ {words.join(' ')}</p>}
       <div className="tiles">
         {pool.map((x, k) => (
-          <button key={k} className="tile" disabled={chosen.includes(k)}
+          <button key={k} className="tile" disabled={chosen.includes(k) || !!state}
             onClick={() => { voice.speak(x.w, { rate: 0.8 }); setChosen((c) => [...c, k]); }}>{x.w}</button>
         ))}
       </div>
