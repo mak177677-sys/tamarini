@@ -2,6 +2,7 @@ import type React from 'react';
 import type { Bg } from './stories';
 import { HD } from './hd';
 import { hasVoxel, VoxelItem } from './Voxel';
+import { BlockKit, cloudBlocks, floorBlocks, groundBlocks, palmBlocks, plankType, treeBlocks, waterBlocks, wallBlocks, woolType } from './Blocks';
 
 // أسلوب «المكعّبات»: شخصيات وخلفيات مرسومة بمربعات (بكسل) بتصميم خاص بالتطبيق.
 // كل رسم إمّا مستطيلات [x, y, عرض, ارتفاع, لون] أو شبكة نصية: كل حرف لون من اللوحة، والنقطة فراغ.
@@ -1002,9 +1003,6 @@ export function blockyItem(e: string, s: number, hero: 'boy' | 'girl' = 'boy'): 
 
 // ===== الخلفيات =====
 
-const rnd = (n: number) => ((n * 9301 + 49297) % 233280) / 233280;
-const T = 25; // حجم المكعب
-
 function SkyB({ c }: { c: string[] }) {
   const h = 250 / c.length;
   return <>{c.map((f, i) => <rect key={i} y={i * h} width="400" height={h + 1} fill={f} />)}</>;
@@ -1013,76 +1011,6 @@ function SkyB({ c }: { c: string[] }) {
 const SunB = ({ x = 320, y = 22, c = '#FFE066', c2 = '#FFF3A3' }) => (
   <g><rect x={x} y={y} width="44" height="44" fill={c} /><rect x={x + 9} y={y + 9} width="26" height="26" fill={c2} /></g>
 );
-
-const CloudB = ({ x, y, s = 1, c = '#fff', c2 = '#E6F0FA' }: { x: number; y: number; s?: number; c?: string; c2?: string }) => (
-  <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <g className="cloud">
-      <rect x="0" y="10" width="80" height="16" fill={c} /><rect x="15" y="0" width="40" height="12" fill={c} />
-      <rect x="0" y="22" width="80" height="4" fill={c2} />
-    </g>
-  </g>
-);
-
-type GroundLook = { top: string; top2: string; dirt: string; sp1: string; sp2: string };
-const GRASS: GroundLook = { top: '#5DBB46', top2: '#7BD35F', dirt: '#8B5A2B', sp1: '#6E4420', sp2: '#A0703D' };
-const SAND: GroundLook = { top: '#F6D7A7', top2: '#FBE7C6', dirt: '#E9C46A', sp1: '#D4A373', sp2: '#F4E1B5' };
-const SNOW: GroundLook = { top: '#FFFFFF', top2: '#FFFFFF', dirt: '#8B5A2B', sp1: '#6E4420', sp2: '#A0703D' };
-const WHEAT: GroundLook = { top: '#C9A227', top2: '#E9C46A', dirt: '#9C6644', sp1: '#7F5539', sp2: '#B08968' };
-const DUNE: GroundLook = { top: '#EBC17E', top2: '#F5D9A8', dirt: '#E0A960', sp1: '#C98B44', sp2: '#F2C98B' };
-
-/** صف من المكعبات: سطح ثم تراب تحته */
-function Ground({ y, from = 0, to = 400, look = GRASS }: { y: number; from?: number; to?: number; look?: GroundLook }) {
-  const cols = [];
-  for (let x = from, i = 0; x < to; x += T, i++) {
-    const r = [] as React.ReactNode[];
-    r.push(<rect key="d" x={x} y={y} width={T} height={250 - y} fill={look.dirt} />);
-    for (let k = 0; k < 6; k++) {
-      const sx = x + Math.floor(rnd(i * 7 + k) * 5) * 5, sy = y + 12 + Math.floor(rnd(i * 13 + k * 3) * 14) * 5;
-      if (sy < 245) r.push(<rect key={'s' + k} x={sx} y={sy} width="5" height="5" fill={k % 2 ? look.sp1 : look.sp2} />);
-    }
-    r.push(<rect key="g" x={x} y={y} width={T} height="8" fill={look.top} />);
-    r.push(<rect key="g2" x={x + Math.floor(rnd(i) * 4) * 5} y={y + 8} width="5" height="5" fill={look.top} />);
-    r.push(<rect key="g3" x={x} y={y} width={T} height="3" fill={look.top2} />);
-    r.push(<rect key="ln" x={x + T - 1} y={y} width="1" height={250 - y} fill="#000" opacity="0.08" />);
-    cols.push(<g key={i}>{r}</g>);
-  }
-  return <>{cols}</>;
-}
-
-/** مكعبات ماء بلمعان متحرّك */
-function Water({ rows, c = '#3F8EFC', c2 = '#6FB1FF' }: { rows: [number, number, number][]; c?: string; c2?: string }) {
-  return (
-    <>
-      {rows.map(([y, x1, x2], j) => <rect key={j} x={x1} y={y} width={x2 - x1} height={T} fill={c} />)}
-      <g className="bl-shimmer" fill={c2}>
-        {rows.flatMap(([y, x1, x2], j) =>
-          Array.from({ length: Math.floor((x2 - x1) / 50) }, (_, i) => (
-            <rect key={j + '-' + i} x={x1 + 10 + i * 50 + (j % 2) * 20} y={y + 8 + (i % 2) * 6} width="15" height="4" style={{ animationDelay: `${(i + j) * 0.3}s` }} />
-          )),
-        )}
-      </g>
-    </>
-  );
-}
-
-/** جدار من ألواح خشبية وأرضية */
-function Room({ wall = ['#C8915A', '#BF8650'], seam = '#A86F3C', floor = '#8B5A2B', floor2 = '#6E4420', y = 185 }) {
-  return (
-    <>
-      {Array.from({ length: Math.ceil(y / T) }, (_, r) => (
-        <g key={r}>
-          <rect y={r * T} width="400" height={T} fill={wall[r % 2]} />
-          <rect y={r * T + T - 2} width="400" height="2" fill={seam} />
-          {[0, 1, 2].map((k) => <rect key={k} x={(r * 70 + k * 140) % 400} y={r * T} width="2" height={T} fill={seam} />)}
-        </g>
-      ))}
-      <rect y={y} width="400" height={250 - y} fill={floor} />
-      {[0, 1, 2].map((r) => <rect key={r} y={y + r * 22} width="400" height="2" fill={floor2} />)}
-      {Array.from({ length: 6 }, (_, i) => <rect key={i} x={i * 70 + (i % 2) * 30} y={y + 2} width="2" height={250 - y} fill={floor2} />)}
-      <rect y={y - 2} width="400" height="4" fill="#5A3A1A" />
-    </>
-  );
-}
 
 const Place = ({ x, y, sp, s }: { x: number; y: number; sp: Sprite; s: number }) => <g transform={`translate(${x} ${y})`}><Pixels sp={sp} s={s} /></g>;
 
@@ -1103,111 +1031,108 @@ const MoonB = ({ x = 320, y = 26 }) => (
 );
 
 export function BlockyBackground({ bg }: { bg: Bg }): React.ReactNode {
+  const kit = new BlockKit();
+  const gr = (top: number, o: Parameters<typeof groundBlocks>[2] = {}) => groundBlocks(kit, top, o);
+  const tree = (x: number, y: number, t?: number, leaf?: string) => treeBlocks(kit, x, y, t, leaf);
+  const cloud = (x: number, y: number, t?: number, w?: number, dark?: boolean) => cloudBlocks(kit, x, y, t, w, dark);
+  const room = (wall: string, floor: string, y: number) => (
+    <>{wallBlocks(kit, wall, 0, 0, 400, y)}{floorBlocks(kit, floor, y)}<rect y={y - 3} width="400" height="4" fill="#000" opacity="0.18" /></>
+  );
+  const frame = (x: number, y: number, w: number, h: number, inner: React.ReactNode, c = '#5A3A1A') => (
+    <g><rect x={x - 5} y={y - 5} width={w + 10} height={h + 10} fill={c} /><rect x={x - 5} y={y + h} width={w + 10} height="5" fill="#000" opacity="0.2" />{inner}</g>
+  );
   const inner = (() => {
     switch (bg) {
       case 'home':
         return (
           <>
-            <Room />
-            <rect x="26" y="36" width="68" height="54" fill="#6E4420" />
-            {[[32, 42], [62, 42], [32, 66], [62, 66]].map(([x, y]) => <rect key={x + '' + y} x={x} y={y} width="26" height="18" fill="#9ED8FF" />)}
-            <rect x="36" y="46" width="6" height="4" fill="#fff" /><rect x="66" y="46" width="6" height="4" fill="#fff" />
-            <rect x="318" y="34" width="56" height="46" fill="#5A3A1A" /><rect x="323" y="39" width="46" height="36" fill="#BDEFFF" />
-            <rect x="323" y="63" width="46" height="12" fill="#3F8EFC" />
-            <Place x={346} y={58} sp={DUCK} s={0.4} />
+            {room('plank', plankType('floorDark', '#8B5A2B', '#7E5025', '#5A3718'), 185)}
+            {frame(30, 40, 60, 46, <>{[[30, 40], [60, 40], [30, 63], [60, 63]].map(([x, y]) => <rect key={x + '-' + y} x={x + 1} y={y + 1} width="28" height="21" fill="#9ED8FF" />)}<rect x="34" y="44" width="8" height="5" fill="#fff" /><rect x="64" y="44" width="8" height="5" fill="#fff" /></>)}
+            {frame(322, 38, 48, 38, <><rect x="322" y="38" width="48" height="38" fill="#BDEFFF" /><rect x="322" y="62" width="48" height="14" fill="#3F8EFC" /><Place x={346} y={60} sp={DUCK} s={0.38} /></>)}
           </>
         );
       case 'garden':
         return (
           <>
-            <SkyB c={SKY} /><SunB /><CloudB x={60} y={35} /><CloudB x={200} y={20} s={0.7} />
-            <Ground y={175} />
-            <Place x={40} y={120} sp={TREE} s={2} /><Place x={365} y={135} sp={TREE} s={1.5} />
-            <Place x={70} y={192} sp={SPRITES['🌷']} s={0.5} /><Place x={130} y={198} sp={SPRITES['🌼']} s={0.5} /><Place x={330} y={194} sp={SPRITES['🌸']} s={0.5} />
+            <SkyB c={SKY} /><SunB />{cloud(50, 60, 11, 7)}{cloud(210, 40, 9, 6)}
+            {gr(172)}
+            {tree(48, 182, 15)}{tree(366, 186, 12, 'leafPink')}
+            <Place x={90} y={196} sp={SPRITES['🌷']} s={0.5} /><Place x={140} y={202} sp={SPRITES['🌼']} s={0.5} /><Place x={320} y={198} sp={SPRITES['🌸']} s={0.5} />
           </>
         );
       case 'park':
         return (
           <>
-            <SkyB c={SKY} /><SunB x={40} /><CloudB x={260} y={30} />
-            <Ground y={160} />
-            {Array.from({ length: 16 }, (_, i) => <rect key={i} x={i * T} y={215 + (i % 3 === 1 ? 5 : 0)} width={T} height="18" fill={i % 2 ? '#E9C46A' : '#DDB85A'} />)}
-            <Place x={355} y={110} sp={TREE} s={2.2} /><Place x={45} y={120} sp={TREE} s={1.7} />
+            <SkyB c={SKY} /><SunB x={40} />{cloud(250, 50, 11, 7)}
+            {gr(160)}
+            {kit.set(Array.from({ length: 18 }, (_, x) => [x, 0, 0, 'path'] as [number, number, number, string]), -12, 236, 25, 'pathrow', ['t', 'f'])}
+            {tree(360, 172, 15)}{tree(46, 176, 12)}
           </>
         );
       case 'pond':
         return (
           <>
-            <SkyB c={SKY} /><SunB /><CloudB x={80} y={30} />
-            <Ground y={150} />
-            <Water rows={[[165, 100, 350], [190, 75, 375], [215, 100, 350]]} />
-            <rect x="100" y="163" width="250" height="3" fill="#9FD3FF" />
-            {[90, 352].map((x) => (
-              <g key={x}><rect x={x} y="130" width="3" height="35" fill="#2D7D3A" /><rect x={x - 2} y="120" width="7" height="14" fill="#8B5A2B" /><rect x={x + 6} y="145" width="3" height="20" fill="#3FA34D" /></g>
+            <SkyB c={SKY} /><SunB />{cloud(70, 55, 11, 7)}
+            {gr(150)}
+            {waterBlocks(kit, 90, 340, 176, 3, 2)}
+            {[80, 352].map((x) => (
+              <g key={x}><rect x={x} y="140" width="3" height="40" fill="#2D7D3A" /><rect x={x - 2} y="128" width="7" height="15" fill="#8B5A2B" /><rect x={x + 6} y="155" width="3" height="25" fill="#3FA34D" /></g>
             ))}
           </>
         );
       case 'beach':
         return (
           <>
-            <SkyB c={SKY} /><SunB /><CloudB x={50} y={30} s={0.9} />
-            <Water rows={[[95, 0, 400], [120, 0, 400], [145, 0, 400], [170, 0, 400]]} c="#2F9BD6" c2="#7CCBF2" />
-            <rect y="95" width="400" height="5" fill="#7CCBF2" />
-            <Ground y={190} look={SAND} />
-            <rect y="186" width="400" height="5" fill="#FFFFFF" opacity="0.8" className="bl-shimmer" />
+            <SkyB c={SKY} /><SunB />{cloud(40, 55, 10, 7)}
+            {waterBlocks(kit, -25, 450, 110, 4, 3)}
+            {gr(196, { surface: 'sand', under: 'sand', depth: 2 })}
+            <rect y="194" width="400" height="4" fill="#FFFFFF" opacity="0.8" className="bl-shimmer" />
           </>
         );
       case 'rain':
         return (
           <>
             <SkyB c={GREY} />
-            <CloudB x={20} y={20} s={1.4} c="#6C757D" c2="#5A626B" /><CloudB x={170} y={10} s={1.6} c="#7D8590" c2="#6C737D" /><CloudB x={310} y={25} s={1.1} c="#6C757D" c2="#5A626B" />
-            <Ground y={200} />
-            <rect x="260" y="205" width="90" height="10" fill="#7FA7D6" />
+            {cloud(10, 50, 14, 7, true)}{cloud(160, 38, 15, 8, true)}{cloud(310, 56, 12, 6, true)}
+            {gr(198)}
+            {kit.set([0, 1, 2, 3].map((x) => [x, 0, 0, 'water'] as [number, number, number, string]), 262, 238, 25, 'puddle', ['t'])}
             <g className="rain" fill="#E0F0FF">
-              {Array.from({ length: 30 }, (_, i) => <rect key={i} x={(i * 53) % 400} y={60 + ((i * 37) % 130)} width="2" height="9" />)}
+              {Array.from({ length: 30 }, (_, i) => <rect key={i} x={(i * 53) % 400} y={70 + ((i * 37) % 130)} width="2" height="9" />)}
             </g>
           </>
         );
       case 'street':
         return (
           <>
-            <SkyB c={SKY} /><CloudB x={260} y={25} />
-            {[[0, 80, '#E07A5F'], [75, 105, '#F2CC8F'], [290, 90, '#81B29A'], [355, 70, '#E07A5F']].map(([x, h, c], i) => (
+            <SkyB c={SKY} />{cloud(250, 45, 11, 7)}
+            {[[0, 4, 'redBrick'], [78, 5, woolType('wYel', '#F2CC8F')], [288, 4, woolType('wGrn', '#81B29A')], [350, 3, 'redBrick']].map(([x, h, c], i) => (
               <g key={i}>
-                <rect x={x as number} y={175 - (h as number)} width="60" height={h as number} fill={c as string} />
-                <rect x={x as number} y={175 - (h as number)} width="60" height="5" fill="#000" opacity="0.15" />
-                {[0, 1, 2].map((r) => (r * 28 + 20 < (h as number)) && [0, 1].map((cl) => (
-                  <rect key={r + '-' + cl} x={(x as number) + 10 + cl * 26} y={185 - (h as number) + r * 28} width="14" height="14" fill="#FFF3B0" />
+                {kit.set(Array.from({ length: 3 * (h as number) * 2 }, (_, k) => [k % 3, Math.floor(k / 3) % (h as number), Math.floor(k / (3 * (h as number))), c as string] as [number, number, number, string]), x as number, 176, 20, 'h' + i)}
+                {Array.from({ length: (h as number) - 1 }, (_, r) => [0, 1].map((cl) => (
+                  <rect key={r + '-' + cl} x={(x as number) + 8 + cl * 26} y={176 - 20 * (h as number) + 10 + r * 20} width="12" height="12" fill="#FFF3B0" stroke="#5A3A1A" strokeWidth="2" />
                 )))}
               </g>
             ))}
-            <Ground y={175} look={{ top: '#BFC5CC', top2: '#D6DBE0', dirt: '#5C677D', sp1: '#4A5468', sp2: '#6B7690' }} />
-            {[20, 120, 220, 320].map((x) => <rect key={x} x={x} y="222" width="50" height="6" fill="#fff" />)}
+            {gr(178, { surface: 'kerb', under: 'road', depth: 2 })}
+            {[20, 120, 220, 320].map((x) => <rect key={x} x={x} y="226" width="50" height="6" fill="#fff" />)}
           </>
         );
       case 'farm':
         return (
           <>
-            <SkyB c={SKY} /><SunB x={40} /><CloudB x={220} y={30} />
-            <Ground y={150} />
-            <g transform="translate(285 75)">
-              <rect x="0" y="20" width="80" height="60" fill="#C1121F" />
-              {[0, 1, 2, 3].map((i) => <rect key={i} x="0" y={20 + i * 15} width="80" height="2" fill="#8D0A14" />)}
-              <rect x="-6" y="10" width="92" height="12" fill="#780000" /><rect x="10" y="0" width="60" height="12" fill="#780000" />
-              <rect x="26" y="45" width="28" height="35" fill="#FFFFFF" /><rect x="30" y="49" width="20" height="27" fill="#C1121F" />
-            </g>
-            {Array.from({ length: 9 }, (_, i) => <rect key={i} x={i * 28 + 4} y="138" width="6" height="34" fill="#C08552" />)}
-            <rect x="0" y="146" width="240" height="5" fill="#C08552" /><rect x="0" y="160" width="240" height="5" fill="#C08552" />
+            <SkyB c={SKY} /><SunB x={40} />{cloud(200, 50, 11, 7)}
+            {gr(150)}
+            {kit.set((() => { const b: [number, number, number, string][] = []; for (let x = 0; x < 4; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 2; z++) b.push([x, y, z, 'barn']); for (let x = 0; x < 4; x++) for (let z = 0; z < 2; z++) b.push([x, 3, z, 'roof']); for (let x = 1; x < 3; x++) for (let z = 0; z < 2; z++) b.push([x, 4, z, 'roof']); return b; })(), 290, 170, 20, 'barn')}
+            <rect x="315" y="128" width="30" height="42" fill="#FFFFFF" /><rect x="319" y="132" width="22" height="38" fill="#7A0A12" />
+            {Array.from({ length: 9 }, (_, i) => <rect key={i} x={i * 28 + 4} y="140" width="6" height="36" fill="#C08552" />)}
+            <rect x="0" y="148" width="240" height="5" fill="#C08552" /><rect x="0" y="162" width="240" height="5" fill="#C08552" />
           </>
         );
       case 'school':
         return (
           <>
-            <Room wall={['#DDEFD0', '#D3E8C4']} seam="#C2DAB0" floor="#C49A6C" floor2="#A97F52" y={195} />
-            <rect x="66" y="22" width="268" height="104" fill="#6E4420" />
-            <rect x="74" y="30" width="252" height="88" fill="#2D6A4F" />
-            <text x="200" y="88" textAnchor="middle" fill="#fff" fontSize="34" className="chalk">أ ب ت ث</text>
+            {room(plankType('wallMint', '#DDEFD0', '#D3E8C4', '#B9D3A6'), plankType('floorTan', '#C49A6C', '#B88E60', '#8F6A42'), 195)}
+            {frame(74, 30, 252, 88, <><rect x="74" y="30" width="252" height="88" fill="#2D6A4F" /><text x="200" y="88" textAnchor="middle" fill="#fff" fontSize="34" className="chalk">أ ب ت ث</text></>, '#6E4420')}
             <rect x="74" y="118" width="252" height="6" fill="#A97F52" />
             <Place x={30} y={60} sp={SPRITES['@window']} s={0.9} /><Place x={370} y={60} sp={SPRITES['@window']} s={0.9} />
           </>
@@ -1215,14 +1140,14 @@ export function BlockyBackground({ bg }: { bg: Bg }): React.ReactNode {
       case 'library':
         return (
           <>
-            <Room wall={['#F3E3C3', '#EBD8B2']} seam="#D9C29A" floor="#A0522D" floor2="#7F3F22" y={200} />
+            {room(plankType('wallCream', '#F3E3C3', '#EBD8B2', '#CDB68C'), plankType('floorRed', '#A0522D', '#944A28', '#6B3319'), 200)}
             {[10, 290].map((x) => (
               <g key={x} transform={`translate(${x} 20)`}>
-                <rect width="100" height="180" fill="#6E4420" />
+                <rect width="100" height="180" fill="#6E4420" /><rect width="100" height="4" fill="#8B5A2B" />
                 {[0, 1, 2, 3].map((r) => (
                   <g key={r}>
                     <rect x="5" y={r * 44 + 40} width="90" height="5" fill="#4A2C12" />
-                    {Array.from({ length: 7 }, (_, i) => <rect key={i} x={8 + i * 12.5} y={r * 44 + 8 + (i % 3) * 4} width="10" height={32 - (i % 3) * 4} fill={['#E63946', '#457B9D', '#F4A261', '#2A9D8F', '#9B5DE5', '#FFB703', '#06D6A0'][(i + r) % 7]} />)}
+                    {Array.from({ length: 7 }, (_, i) => <g key={i}><rect x={8 + i * 12.5} y={r * 44 + 8 + (i % 3) * 4} width="10" height={32 - (i % 3) * 4} fill={['#E63946', '#457B9D', '#F4A261', '#2A9D8F', '#9B5DE5', '#FFB703', '#06D6A0'][(i + r) % 7]} /><rect x={8 + i * 12.5} y={r * 44 + 14 + (i % 3) * 4} width="10" height="3" fill="#000" opacity="0.2" /></g>)}
                   </g>
                 ))}
               </g>
@@ -1233,24 +1158,20 @@ export function BlockyBackground({ bg }: { bg: Bg }): React.ReactNode {
       case 'night':
         return (
           <>
-            <Room wall={['#2B2F55', '#262A4E']} seam="#1E2243" floor="#4A3F6B" floor2="#3A3157" y={195} />
-            <rect x="140" y="20" width="120" height="90" fill="#1E2243" />
-            <rect x="148" y="28" width="104" height="74" fill="#14213D" />
-            <g transform="translate(-40 0)"><Stars n={8} maxY={60} /></g>
-            <rect x="225" y="38" width="18" height="18" fill="#FFF3B0" />
-            <rect x="40" y="170" width="320" height="30" fill="#7B6FA5" /><rect x="40" y="160" width="60" height="14" fill="#FFFFFF" />
-            <rect x="100" y="165" width="260" height="10" fill="#9D8FD0" />
+            {room(plankType('wallNight', '#2B2F55', '#262A4E', '#1A1D3C'), plankType('floorNight', '#4A3F6B', '#433963', '#2E2748'), 195)}
+            {frame(148, 28, 104, 74, <><rect x="148" y="28" width="104" height="74" fill="#14213D" /><g transform="translate(-40 0)"><Stars n={8} maxY={60} /></g><rect x="225" y="38" width="18" height="18" fill="#FFF3B0" /></>, '#1E2243')}
+            {kit.set((() => { const b: [number, number, number, string][] = []; for (let x = 0; x < 13; x++) for (let z = 0; z < 2; z++) b.push([x, 0, z, x < 3 ? 'white' : woolType('wBed', '#7B6FA5')]); return b; })(), 50, 200, 24, 'bed')}
           </>
         );
       case 'field':
         return (
           <>
-            <SkyB c={WARM} /><SunB x={40} y={20} /><CloudB x={200} y={30} />
-            <Ground y={160} look={WHEAT} />
+            <SkyB c={WARM} /><SunB x={40} y={20} />{cloud(200, 50, 11, 7)}
+            {gr(162, { surface: 'farm' })}
             {Array.from({ length: 20 }, (_, i) => (
               <g key={i} className="bl-sway" style={{ animationDelay: `${(i % 4) * 0.3}s` }}>
-                <rect x={i * 20 + 6} y={132} width="3" height="30" fill="#B08900" />
-                <rect x={i * 20 + 4} y={124} width="7" height="10" fill="#E9C46A" />
+                <rect x={i * 20 + 6} y={136} width="3" height="32" fill="#B08900" />
+                <rect x={i * 20 + 4} y={126} width="7" height="12" fill="#E9C46A" /><rect x={i * 20 + 4} y={126} width="3" height="4" fill="#F6DD8B" />
               </g>
             ))}
           </>
@@ -1258,18 +1179,17 @@ export function BlockyBackground({ bg }: { bg: Bg }): React.ReactNode {
       case 'winter':
         return (
           <>
-            <SkyB c={PALE} /><CloudB x={40} y={25} c="#F8F9FA" /><CloudB x={240} y={40} s={1.2} c="#F8F9FA" />
-            <Ground y={170} look={SNOW} />
-            <Place x={360} y={125} sp={TREE} s={1.4} />
-            <rect x="338" y="92" width="44" height="6" fill="#fff" />
+            <SkyB c={PALE} />{cloud(30, 50, 11, 7)}{cloud(240, 62, 12, 7)}
+            {gr(170, { surface: 'snow' })}
+            {tree(360, 182, 13, 'snowLeaf')}
             <g className="snow" fill="#fff">{Array.from({ length: 26 }, (_, i) => <rect key={i} x={(i * 47) % 400} y={(i * 31) % 160} width="4" height="4" />)}</g>
           </>
         );
       case 'sky':
         return (
           <>
-            <SkyB c={SKY} /><SunB x={30} y={30} /><CloudB x={250} y={50} s={1.3} /><CloudB x={110} y={110} s={0.9} />
-            <Ground y={225} />
+            <SkyB c={SKY} /><SunB x={30} y={30} />{cloud(240, 80, 15, 8)}{cloud(100, 140, 11, 6)}
+            {gr(222, { depth: 2 })}
           </>
         );
       case 'sunset':
@@ -1277,30 +1197,30 @@ export function BlockyBackground({ bg }: { bg: Bg }): React.ReactNode {
           <>
             <SkyB c={SUNSET} />
             <rect x="170" y="130" width="60" height="45" fill="#FFB74D" /><rect x="180" y="140" width="40" height="35" fill="#FFD180" />
-            <Ground y={175} />
-            <Place x={40} y={130} sp={TREE} s={1.6} /><Place x={360} y={130} sp={TREE} s={1.6} />
+            {gr(172)}
+            {tree(44, 184, 13)}{tree(360, 184, 13)}
           </>
         );
       case 'desert':
         return (
           <>
-            <SkyB c={SKY} /><SunB /><CloudB x={60} y={40} s={0.8} />
-            <rect x="0" y="140" width="150" height="25" fill="#E0A960" /><rect x="25" y="125" width="100" height="15" fill="#E0A960" />
-            <rect x="250" y="135" width="150" height="30" fill="#D99A50" /><rect x="290" y="120" width="80" height="15" fill="#D99A50" />
-            <Ground y={165} look={DUNE} />
-            <Place x={360} y={95} sp={PALM} s={1.6} />
+            <SkyB c={SKY} /><SunB />{cloud(60, 60, 9, 6)}
+            {kit.set((() => { const b: [number, number, number, string][] = []; for (let x = 0; x < 7; x++) b.push([x, 0, 0, 'dune']); for (let x = 1; x < 5; x++) b.push([x, 1, 0, 'dune']); return b; })(), 0, 168, 22, 'dn1')}
+            {kit.set((() => { const b: [number, number, number, string][] = []; for (let x = 0; x < 7; x++) b.push([x, 0, 0, 'dune']); for (let x = 2; x < 6; x++) b.push([x, 1, 0, 'dune']); return b; })(), 250, 170, 22, 'dn2')}
+            {gr(166, { surface: 'dune', under: 'dune' })}
+            {palmBlocks(kit, 360, 182)}
           </>
         );
       case 'camp':
         return (
           <>
             <SkyB c={NIGHT} /><Stars n={26} maxY={120} /><MoonB />
-            <rect x="0" y="150" width="150" height="20" fill="#3B3355" /><rect x="260" y="145" width="140" height="25" fill="#3B3355" />
-            <Ground y={170} look={{ top: '#8A6F4D', top2: '#A3865F', dirt: '#6B543A', sp1: '#574430', sp2: '#7D6446' }} />
+            <rect x="0" y="150" width="150" height="22" fill="#3B3355" /><rect x="260" y="145" width="140" height="27" fill="#3B3355" />
+            {gr(168, { surface: 'camp', under: 'camp' })}
             <rect x="0" y="0" width="400" height="250" fill="#FF9E40" opacity="0.06" />
           </>
         );
     }
   })();
-  return <g shapeRendering="crispEdges">{inner}</g>;
+  return <g shapeRendering="crispEdges">{kit.defs()}{inner}</g>;
 }
