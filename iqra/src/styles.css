@@ -302,4 +302,63 @@ em { font-style: normal; color: #E63946; }
 @keyframes blShimmer { 0% { opacity: 0.9; } 100% { opacity: 0.25; } }
 @keyframes blDrift { 0% { transform: translateX(0); } 100% { transform: translateX(24px); } }
 
+
+/* ===== بالونات الإجابة ===== */
+.dots span.done.bad { background: var(--bad); }
+.balloons { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 14px; padding: 8px 0 4px; }
+.bwrap { position: relative; display: flex; flex-direction: column; align-items: center; animation: bfloat 3.2s ease-in-out infinite alternate; }
+.balloon {
+  position: relative; min-width: 128px; min-height: 150px; padding: 22px 20px 30px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: #fff; font-size: 26px; font-weight: 700; text-shadow: 0 2px 0 rgba(0,0,0,0.18); line-height: 1.5;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.75) 0 7%, transparent 18%),
+              radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--bc) 75%, #fff), var(--bc) 55%, color-mix(in srgb, var(--bc) 75%, #000));
+  box-shadow: inset -10px -14px 0 rgba(0,0,0,0.12), 0 8px 14px rgba(0,0,0,0.12);
+  transition: transform 0.15s;
+}
+.balloon:active { transform: scale(0.96); }
+.balloon::after { /* العقدة */
+  content: ''; position: absolute; bottom: -10px; left: 50%; translate: -50% 0;
+  border: 9px solid transparent; border-bottom: 12px solid color-mix(in srgb, var(--bc) 80%, #000); border-top: 0;
+}
+.bwrap.long .balloon { min-width: min(300px, 86vw); min-height: 120px; padding: 20px 30px 26px; font-size: 23px; }
+.balloons.pics .balloon { min-width: 132px; min-height: 160px; font-size: 22px; }
+.balloon .pic { font-size: 50px; line-height: 1.2; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; text-shadow: none; }
+.bstring { width: 2px; height: 38px; background: linear-gradient(#9E8F72, #CFC4AE); margin-top: 10px; border-radius: 2px; transform-origin: top; animation: bstring 1.6s ease-in-out infinite alternate; }
+.bsay { position: absolute; bottom: -6px; width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 3px solid #F1E3C1; font-size: 17px; }
+.bwrap:nth-child(2n) { animation-duration: 2.7s; }
+.bwrap:nth-child(3n) { animation-duration: 3.6s; }
+
+/* الصحيحة: تنتفخ ثم تنفجر */
+.bwrap.popped { animation: none; z-index: 5; }
+.bwrap.popped .balloon { animation: bpop 0.32s ease-in forwards; }
+.bwrap.popped .bstring, .bwrap.popped .bsay { animation: bdrop 0.9s ease-in forwards; }
+/* الخاطئة: تهتز وتنكمش */
+.bwrap.bad { animation: none; }
+.bwrap.bad .balloon { animation: bdeflate 0.9s ease-out forwards; }
+/* الصحيحة عند الخطأ: تلمع ليعرف الطفل الجواب */
+.bwrap.reveal .balloon { animation: breveal 0.9s ease-in-out infinite alternate; }
+.balloons.done .bwrap:not(.popped):not(.bad):not(.reveal) { opacity: 0.35; transition: opacity 0.4s; }
+
+.burst { position: absolute; top: 75px; left: 50%; width: 0; height: 0; pointer-events: none; }
+.burst span { position: absolute; left: 0; top: 0; animation: confettiBurst 1.4s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; }
+.burst .flash { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(#fff, rgba(255,255,255,0) 70%); animation: bflash 0.4s ease-out forwards; }
+.order-burst { position: relative; height: 0; }
+.order-burst .burst { top: 30px; }
+.order-right { text-align: center; font-size: 24px; color: var(--ok); font-weight: 700; margin: -4px 0 12px; }
+
+@keyframes bfloat { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-14px) rotate(2deg); } }
+@keyframes bstring { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes bpop { 0% { transform: scale(1); } 60% { transform: scale(1.22); } 100% { transform: scale(0.2); opacity: 0; } }
+@keyframes bdrop { to { transform: translateY(120px) rotate(40deg); opacity: 0; } }
+@keyframes bdeflate { 0%, 30% { transform: translateX(0); } 10% { transform: translateX(-8px) rotate(-4deg); } 20% { transform: translateX(8px) rotate(4deg); } 100% { transform: scale(0.72) translateY(30px); filter: grayscale(0.8); opacity: 0.6; } }
+@keyframes breveal { from { transform: scale(1); box-shadow: 0 0 0 5px #fff, 0 0 20px 6px #FFD166; } to { transform: scale(1.08); box-shadow: 0 0 0 7px #fff, 0 0 34px 12px #FFD166; } }
+@keyframes confettiBurst {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--r)); opacity: 0; }
+}
+@keyframes bflash { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .bwrap.popped .balloon, .bwrap.popped .bstring, .bwrap.popped .bsay, .burst { visibility: hidden; } }

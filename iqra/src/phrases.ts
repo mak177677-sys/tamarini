@@ -24,6 +24,7 @@ export const P = {
   readGood: (x: Gender) => g(x, 'جَيِّدٌ! اسْتَمِعْ لِلْكَلِمَاتِ الْحَمْرَاءِ وَحَاوِلْ مَرَّةً أُخْرَى', 'جَيِّدٌ! اسْتَمِعِي لِلْكَلِمَاتِ الْحَمْرَاءِ وَحَاوِلِي مَرَّةً أُخْرَى'),
   readWeak: (x: Gender) => g(x, 'اسْتَمِعْ أَوَّلًا، ثُمَّ اقْرَأْ', 'اسْتَمِعِي أَوَّلًا، ثُمَّ اقْرَئِي'),
   praise: (x: Gender) => g(x, 'أَحْسَنْتَ!|مُمْتَازٌ!|رَائِعٌ يَا بَطَلُ!|إِجَابَةٌ صَحِيحَةٌ!', 'أَحْسَنْتِ!|مُمْتَازَةٌ!|رَائِعَةٌ يَا بَطَلَةُ!|إِجَابَةٌ صَحِيحَةٌ!').split('|'),
+  answerWas: 'الْجَوَابُ الصَّحِيحُ:',
   retry: (x: Gender) => g(x, 'حَاوِلْ مَرَّةً أُخْرَى', 'حَاوِلِي مَرَّةً أُخْرَى'),
   prompt: (q: Question, x: Gender) =>
     q.t === 'listen' ? g(x, 'اسْتَمِعْ، وَاخْتَرِ الْكَلِمَةَ الَّتِي سَمِعْتَهَا', 'اسْتَمِعِي، وَاخْتَارِي الْكَلِمَةَ الَّتِي سَمِعْتِهَا')
@@ -55,7 +56,7 @@ export function allClips(stories: Story[]): Clip[] {
   };
   const both = (f: (x: Gender) => string | string[]) => (['m', 'f'] as Gender[]).forEach((x) => [f(x)].flat().forEach((t) => add(t)));
 
-  [P.welcome, P.who, P.boy, P.girl, P.rateTest, TEST_SENTENCE, ...P.ages].forEach((t) => add(t));
+  [P.welcome, P.who, P.answerWas, P.boy, P.girl, P.rateTest, TEST_SENTENCE, ...P.ages].forEach((t) => add(t));
   [P.home, P.learnWords, P.readNone, P.readPerfect, P.readGood, P.readWeak, P.praise, P.retry].forEach(both);
   [1, 2, 3].forEach((n) => both((x) => P.result(n, x)));
 

@@ -113,97 +113,111 @@ const SKIN = '#E8B07D', SKIN2 = '#D49A66', WHITE = '#F7F7F7', EYE = '#2B1D14', M
 export type Kind = 'boy' | 'girl' | 'mom' | 'dad' | 'grandpa' | 'teacher' | 'kid';
 export type Expr = 'n' | 'happy' | 'sad' | 'wow' | 'yum' | 'flat' | 'sweat';
 const LOOK: Record<Kind, { k: number; body: string; feet: string; dress?: boolean }> = {
-  boy: { k: 1.15, body: WHITE, feet: '#8D5524' },
-  girl: { k: 1.12, body: '#FF8FAB', feet: '#C9184A', dress: true },
-  mom: { k: 1.32, body: '#6D5BD0', feet: '#2B2D42', dress: true },
-  dad: { k: 1.38, body: WHITE, feet: '#5A3A1A' },
-  grandpa: { k: 1.3, body: '#E9E1CF', feet: '#5A3A1A' },
-  teacher: { k: 1.32, body: '#2A6F97', feet: '#2B2D42', dress: true },
-  kid: { k: 1.1, body: '#52B788', feet: '#3D405B' },
+  boy: { k: 1.4, body: WHITE, feet: '#8D5524' },
+  girl: { k: 1.36, body: '#FF8FAB', feet: '#C9184A', dress: true },
+  mom: { k: 1.58, body: '#6D5BD0', feet: '#2B2D42', dress: true },
+  dad: { k: 1.64, body: WHITE, feet: '#5A3A1A' },
+  grandpa: { k: 1.56, body: '#E9E1CF', feet: '#5A3A1A' },
+  teacher: { k: 1.58, body: '#2A6F97', feet: '#2B2D42', dress: true },
+  kid: { k: 1.32, body: '#52B788', feet: '#3D405B' },
 };
+
+// وجه بكسلي 8×8 (من الأعلى للأسفل) على الوجه الأمامي للرأس
+// . جلد، w بياض العين، e بؤبؤ، b حاجب، n أنف، m فم، o فم مفتوح، t لسان، c خدّ
+const FACE: Record<Expr, string[]> = {
+  n:     ['........', '........', '.bb..bb.', '.we..ew.', '.we..ew.', '...nn...', '.m....m.', '..mmmm..'],
+  flat:  ['........', '........', '.bb..bb.', '.we..ew.', '.we..ew.', '...nn...', '........', '..mmmm..'],
+  happy: ['........', '........', '.bb..bb.', '.we..ew.', '.we..ew.', 'c..nn..c', '.oooooo.', '..otto..'],
+  yum:   ['........', '........', '.bb..bb.', '.we..ew.', '.we..ew.', 'c..nn..c', '.mmmmmm.', '....tt..'],
+  sad:   ['........', '........', '..b..b..', '.we..ew.', '.we..ew.', '...nn...', '..mmmm..', '.m....m.'],
+  sweat: ['........', '........', '..b..b..', '.we..ew.', '.we..ew.', '...nn...', '..mmmm..', '.m....m.'],
+  wow:   ['........', '.bb..bb.', '.ww..ww.', '.we..ew.', '.we..ew.', '...nn...', '...oo...', '...oo...'],
+};
+const FC: Record<string, string> = { w: '#FFFFFF', e: EYE, b: '#5A3A22', n: SKIN2, m: MOUTH, o: OPEN, t: '#FF6B81', c: '#F4A08C' };
 
 function person(kind: Kind, expr: Expr = 'n', cheer = false): Model {
   const m = new Model(), L = LOOK[kind];
-  // القدمان/الساقان
-  if (L.dress) {
-    box(m, 3, 4, 0, 0, 2, 4, L.feet, 'legL'); box(m, 7, 8, 0, 0, 2, 4, L.feet, 'legR');
-    box(m, 3, 4, 1, 1, 3, 3, SKIN, 'legL'); box(m, 7, 8, 1, 1, 3, 3, SKIN, 'legR');
-    box(m, 2, 9, 2, 8, 2, 5, L.body);
-    box(m, 1, 10, 2, 2, 1, 6, L.body); // طرف الفستان أعرض
-  } else {
-    box(m, 3, 4, 0, 0, 1, 4, L.feet, 'legL'); box(m, 7, 8, 0, 0, 1, 4, L.feet, 'legR');
-    box(m, 2, 9, 1, 8, 2, 5, L.body);
-  }
-  if (kind === 'boy' || kind === 'dad' || kind === 'grandpa') paint(m, [[5, 7, 2], [6, 7, 2], [5, 6, 2], [6, 6, 2], [5, 8, 2], [6, 8, 2]], '#D8D8D8');
-  if (kind === 'girl') box(m, 2, 9, 5, 5, 2, 5, '#FFFFFF');
-  if (kind === 'kid') box(m, 2, 9, 1, 3, 2, 5, '#3D405B');
-  if (kind === 'teacher') paint(m, [[4, 8, 2], [5, 7, 2], [6, 7, 2], [7, 8, 2]], '#F1FAEE');
-  // الذراعان
-  if (cheer) {
-    box(m, 0, 1, 9, 13, 2, 4, L.body, 'cheerL'); box(m, 0, 1, 14, 15, 2, 4, SKIN, 'cheerL');
-    box(m, 10, 11, 9, 13, 2, 4, L.body, 'cheerR'); box(m, 10, 11, 14, 15, 2, 4, SKIN, 'cheerR');
-  } else {
-    box(m, 0, 1, 4, 8, 2, 4, L.body, 'armL'); box(m, 0, 1, 2, 3, 2, 4, SKIN, 'armL');
-    box(m, 10, 11, 4, 8, 2, 4, L.body, 'armR'); box(m, 10, 11, 2, 3, 2, 4, SKIN, 'armR');
-    if (kind === 'teacher') box(m, -2, -1, 3, 7, 1, 5, (x, y) => (y === 7 ? '#1D4ED8' : x === -2 ? '#3F8EFC' : '#FFFFFF'), 'armL');
-  }
-  // الرأس
-  box(m, 2, 9, 9, 16, 1, 7, SKIN);
-  m.set(5, 11, 0, SKIN2); m.set(6, 11, 0, SKIN2); // الأنف
-  // غطاء الرأس
-  const shell = (c: (x: number, y: number, z: number) => string, low = 9) => {
-    box(m, 1, 10, 17, 17, 0, 8, c);
-    box(m, 1, 1, low, 16, 1, 8, c); box(m, 10, 10, low, 16, 1, 8, c); box(m, 1, 10, low, 16, 8, 8, c);
+  const thobe = kind === 'boy' || kind === 'dad' || kind === 'grandpa';
+  const body2 = shade(L.body, -0.12);
+  // الساقان (4×7×4) والحذاء
+  const legs = (c: string) => {
+    box(m, 2, 5, 2, 6, 2, 5, c, 'legL'); box(m, 6, 9, 2, 6, 2, 5, c, 'legR');
+    box(m, 2, 5, 0, 1, 2, 5, L.feet, 'legL'); box(m, 6, 9, 0, 1, 2, 5, L.feet, 'legR');
   };
-  if (kind === 'boy' || kind === 'dad' || kind === 'grandpa') {
-    const check = kind === 'boy';
-    shell((x, y, z) => (check && (x + z + y) % 2 === 0 && (y === 17 || y > 12) ? '#E63946' : '#FFFFFF'), 8);
-    box(m, 1, 10, 16, 16, 0, 0, '#222222'); box(m, 1, 1, 16, 16, 0, 8, '#222222'); box(m, 10, 10, 16, 16, 0, 8, '#222222'); box(m, 1, 10, 16, 16, 8, 8, '#222222');
+  if (L.dress) {
+    legs(SKIN);
+    box(m, 1, 10, 4, 7, 1, 6, (x, y) => (y === 4 ? body2 : L.body));      // طرف الفستان
+    box(m, 2, 9, 8, 15, 2, 5, L.body);
+  } else if (thobe) {
+    legs(L.body);
+    box(m, 2, 9, 7, 15, 2, 5, L.body);
+    box(m, 2, 9, 2, 2, 2, 5, body2);                                          // طرف الثوب
+    box(m, 5, 6, 10, 14, 1, 1, '#DCDCDC');                                    // فتحة الثوب
+    m.set(5, 13, 1, '#BDBDBD'); m.set(5, 11, 1, '#BDBDBD');                   // أزرار
+  } else {
+    legs('#3D405B');
+    box(m, 2, 9, 7, 15, 2, 5, (x, y) => (y === 7 ? '#2B2D42' : L.body));
+  }
+  if (kind === 'girl') box(m, 2, 9, 9, 9, 2, 5, '#FFFFFF');
+  if (kind === 'teacher') paint(m, [[4, 15, 1], [5, 14, 1], [6, 14, 1], [7, 15, 1]], '#F1FAEE');
+  // الذراعان (3×9×4) والكفّان
+  const arm = (x0: number, p: string, up: boolean) => {
+    if (up) { box(m, x0, x0 + 2, 15, 21, 2, 5, L.body, p); box(m, x0, x0 + 2, 22, 23, 2, 5, SKIN, p); }
+    else { box(m, x0, x0 + 2, 9, 15, 2, 5, L.body, p); box(m, x0, x0 + 2, 7, 8, 2, 5, SKIN, p); }
+  };
+  arm(-1, cheer ? 'cheerL' : 'armL', cheer); arm(10, cheer ? 'cheerR' : 'armR', cheer);
+  if (kind === 'teacher' && !cheer) box(m, -3, -2, 8, 13, 1, 6, (x, y) => (y === 13 ? '#1D4ED8' : x === -3 ? '#3F8EFC' : '#FFFFFF'), 'armL');
+  // الرأس 8×8×8
+  box(m, 2, 9, 16, 23, 1, 8, SKIN);
+  // غطاء الرأس / الشعر
+  const shell = (c: (x: number, y: number, z: number) => string, low: number, top = 24) => {
+    box(m, 1, 10, top, top, 0, 9, c);
+    box(m, 1, 1, low, top - 1, 0, 9, c); box(m, 10, 10, low, top - 1, 0, 9, c); box(m, 1, 10, low, top - 1, 9, 9, c);
+  };
+  let face = FACE[expr].map((r) => r.split(''));
+  if (thobe) {
+    const red = kind === 'boy';
+    shell((x, y, z) => (red && (x + y + z) % 2 === 0 ? '#E63946' : '#FFFFFF'), 13);
+    box(m, 1, 10, 23, 23, 0, 0, (x) => (red && x % 2 ? '#E63946' : '#FFFFFF'));          // حافة الغترة فوق الجبين
+    // العقال
+    box(m, 1, 10, 25, 25, 1, 8, (x, y, z) => (x > 1 && x < 10 && z > 1 && z < 8 ? (red && (x + z) % 2 === 0 ? '#E63946' : '#FFFFFF') : '#1E1E1E'));
+    face[0] = face[0].map(() => 'G');
   } else if (kind === 'mom' || kind === 'teacher') {
-    const c = kind === 'mom' ? '#B388EB' : '#52B69A';
-    shell(() => c, 7);
-    box(m, 2, 2, 9, 16, 0, 0, c); box(m, 9, 9, 9, 16, 0, 0, c); box(m, 2, 9, 16, 16, 0, 0, c); box(m, 1, 10, 8, 8, 0, 8, c);
+    const c = kind === 'mom' ? '#B388EB' : '#52B69A', c2 = shade(c, -0.12);
+    shell((x, y) => (y % 3 === 0 ? c2 : c), 12);
+    box(m, 1, 10, 23, 23, 0, 0, c); box(m, 1, 1, 13, 22, 0, 0, c); box(m, 10, 10, 13, 22, 0, 0, c);
+    box(m, 2, 9, 14, 15, 0, 1, c);                                              // لفّة تحت الذقن
   } else if (kind === 'girl') {
-    const h = '#3B2A20';
-    box(m, 1, 10, 17, 17, 1, 8, h); box(m, 1, 1, 7, 16, 1, 8, h); box(m, 10, 10, 7, 16, 1, 8, h); box(m, 1, 10, 5, 16, 8, 8, h);
-    box(m, 2, 9, 16, 16, 0, 0, h); paint(m, [[2, 15, 0], [3, 15, 0], [7, 15, 0], [8, 15, 0], [9, 15, 0]], h);
-    box(m, 8, 10, 18, 18, 3, 5, '#FF5DA2'); m.set(9, 18, 2, '#C9184A');
+    const h = '#3B2A20', h2 = '#4E382B';
+    shell((x, y) => (y % 2 ? h : h2), 10);
+    box(m, 1, 10, 23, 23, 0, 0, h); m.set(2, 22, 0, h); m.set(9, 22, 0, h); m.set(3, 22, 0, h);
+    box(m, 7, 10, 25, 26, 3, 5, '#FF5DA2'); box(m, 8, 9, 25, 26, 2, 2, '#C9184A');     // فيونكة
   } else if (kind === 'kid') {
-    box(m, 1, 10, 16, 17, 1, 8, '#3A86FF'); box(m, 2, 9, 16, 16, -2, 0, '#1D4ED8');
-    box(m, 1, 1, 12, 15, 1, 7, '#3B2A20'); box(m, 10, 10, 12, 15, 1, 7, '#3B2A20');
+    box(m, 1, 10, 23, 24, 0, 9, '#3A86FF'); box(m, 2, 9, 23, 23, -3, -1, '#1D4ED8');
+    box(m, 1, 1, 18, 22, 1, 8, '#3B2A20'); box(m, 10, 10, 18, 22, 1, 8, '#3B2A20'); box(m, 1, 10, 18, 22, 9, 9, '#3B2A20');
   }
   // لحية الأب والجد ونظارة الجد وعصاه
-  if (kind === 'dad') { box(m, 2, 9, 9, 9, 0, 0, '#3B2A20'); box(m, 2, 2, 10, 12, 0, 0, '#3B2A20'); box(m, 9, 9, 10, 12, 0, 0, '#3B2A20'); paint(m, [[4, 11, 0], [7, 11, 0]], '#3B2A20'); }
+  if (kind === 'dad') {
+    face = face.map((r, y) => r.map((ch, x) => (y === 7 ? (ch === 'm' || ch === 'o' || ch === 't' ? ch : 'B') : y >= 5 && (x === 0 || x === 7) ? 'B' : y === 5 && (x === 2 || x === 5) ? 'B' : ch)));
+  }
   if (kind === 'grandpa') {
-    box(m, 2, 9, 7, 9, 0, 1, '#F2F2F2'); box(m, 2, 2, 10, 12, 0, 0, '#F2F2F2'); box(m, 9, 9, 10, 12, 0, 0, '#F2F2F2'); box(m, 3, 8, 6, 6, 0, 1, '#F2F2F2');
-    paint(m, [[2, 13, 0], [5, 13, 0], [6, 13, 0], [9, 13, 0], [2, 12, 0], [9, 12, 0], [3, 15, 0], [4, 15, 0], [7, 15, 0], [8, 15, 0], [3, 11, 0], [4, 11, 0], [7, 11, 0], [8, 11, 0]], '#4A4A4A');
-    box(m, 13, 13, 0, 9, 3, 3, '#8B5A2B', 'armR'); box(m, 12, 13, 10, 10, 3, 3, '#8B5A2B', 'armR');
+    face = face.map((r, y) => r.map((ch, x) => (y >= 5 && (x <= 1 || x >= 6) ? 'W' : y === 7 && !'mot'.includes(ch) ? 'W' : y === 5 && (x === 2 || x === 5) ? 'W' : ch)));
+    box(m, 2, 9, 13, 15, 0, 1, '#F2F2F2'); box(m, 3, 8, 12, 12, 0, 1, '#F2F2F2');
+    // نظارة أمام الوجه
+    paint(m, [[2, 21, 0], [3, 21, 0], [4, 21, 0], [5, 21, 0], [6, 21, 0], [7, 21, 0], [8, 21, 0], [9, 21, 0], [2, 20, 0], [2, 19, 0], [5, 20, 0], [6, 20, 0], [9, 20, 0], [9, 19, 0], [2, 18, 0], [3, 18, 0], [4, 18, 0], [7, 18, 0], [8, 18, 0], [9, 18, 0]], '#3A3A3A');
+    if (!cheer) { box(m, 14, 14, 0, 12, 3, 3, '#8B5A2B', 'armR'); box(m, 12, 14, 12, 12, 3, 3, '#8B5A2B', 'armR'); }
   }
-  // الحاجبان والعينان والفم حسب التعبير (على الوجه الأمامي z=1)
-  const F = (pts: [number, number][], c: string, p?: string, z = 1) => pts.forEach(([x, y]) => m.set(x, y, z, c, p));
-  if (kind !== 'girl' && kind !== 'kid') F([[3, 15], [4, 15], [7, 15], [8, 15]], '#6B4226');
-  const W = '#FFFFFF';
-  const mz = kind === 'grandpa' ? 0 : 1;
-  switch (expr) {
-    case 'happy': case 'yum':
-      F([[3, 13], [4, 14], [7, 14], [8, 13]], EYE); F([[2, 11], [3, 11], [8, 11], [9, 11]], '#F28B82');
-      if (expr === 'happy') { F([[4, 10], [5, 10], [6, 10], [7, 10]], OPEN, 'mouth', mz); F([[5, 9], [6, 9]], '#E76F51', 'mouth', mz); }
-      else { F([[4, 10], [5, 10], [6, 10], [7, 10]], MOUTH, 'mouth', mz); F([[6, 9]], '#FF5DA2', 'mouth', mz); }
-      break;
-    case 'sad': case 'sweat':
-      F([[4, 12], [4, 13], [7, 12], [7, 13]], EYE); F([[3, 12], [3, 13], [8, 12], [8, 13]], W); F([[3, 15], [4, 14], [8, 15], [7, 14]], '#6B4226'); F([[5, 10], [6, 10], [4, 9], [7, 9]], MOUTH, 'mouth', mz);
-      if (expr === 'sweat') { m.set(10, 14, 0, '#4CC9F0'); m.set(10, 13, 0, '#4CC9F0'); }
-      break;
-    case 'wow':
-      F([[3, 12], [3, 13], [3, 14], [4, 14], [7, 14], [8, 12], [8, 13], [8, 14]], W); F([[4, 12], [4, 13], [7, 12], [7, 13]], EYE);
-      F([[5, 9], [6, 9], [5, 10], [6, 10]], OPEN, 'mouth', mz);
-      break;
-    default:
-      F([[3, 12], [3, 13], [3, 14], [8, 12], [8, 13], [8, 14]], W); F([[4, 12], [4, 13], [4, 14], [7, 12], [7, 13], [7, 14]], EYE); F([[4, 14], [7, 14]], '#FFFFFF');
-      // جفنان يظهران لحظة الرمش
-      F([[3, 12], [3, 13], [3, 14], [4, 12], [4, 13], [4, 14], [7, 12], [7, 13], [7, 14], [8, 12], [8, 13], [8, 14]], SKIN2, 'lids', 0);
-      F(expr === 'flat' ? [[4, 10], [5, 10], [6, 10], [7, 10]] : [[5, 10], [6, 10]], MOUTH, 'mouth', mz);
-  }
+  const XC: Record<string, string> = { ...FC, B: '#3B2A20', W: '#F2F2F2', G: '#FFFFFF' };
+  face.forEach((row, r) => row.forEach((ch, c) => {
+    if (ch === '.' ) return;
+    if (kind === 'girl' && r === 2 && ch === 'b') return;
+    const y = 23 - r, x = 2 + c;
+    m.set(x, y, 1, XC[ch] ?? SKIN, 'mo'.includes(ch) || ch === 't' || (ch === 'm' && r >= 6) ? 'mouth' : undefined);
+  }));
+  if (kind === 'girl') { m.set(3, 21, 1, '#3B2A20'); m.set(8, 21, 1, '#3B2A20'); }
+  if (expr === 'sweat') { m.set(10, 21, 0, '#4CC9F0'); m.set(10, 20, 0, '#4CC9F0'); m.set(10, 19, 0, '#8FE0F7'); }
+  // جفنان يظهران لحظة الرمش
+  if (expr !== 'happy' && expr !== 'yum') for (const x of [3, 4, 7, 8]) for (const y of [19, 20]) m.set(x, y, 0, SKIN2, 'lids');
   return m;
 }
 
@@ -366,6 +380,59 @@ function camel(): Model {
   return m;
 }
 
+// ===== أشياء مكعّبة =====
+const pickC = (cs: string[], x: number, y: number, z: number) => cs[(((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0) % cs.length];
+function tree(): Model {
+  const m = new Model(), LEAF = ['#3E9B3A', '#2F7D2C', '#57B84D', '#3E9B3A', '#1F5E1D'];
+  box(m, 7, 9, 0, 10, 4, 6, (x, y, z) => pickC(['#6E4A2A', '#5A3A1E', '#84603A'], x, y, z));
+  box(m, 1, 15, 9, 15, 0, 10, (x, y, z) => pickC(LEAF, x, y, z));
+  box(m, 4, 12, 16, 18, 2, 8, (x, y, z) => pickC(LEAF, x, y, z));
+  // فتحات صغيرة في الزوايا
+  for (const [x, z] of [[1, 0], [15, 0], [1, 10], [15, 10]]) for (let y = 9; y <= 15; y += 6) m.v.delete(`${x},${y},${z}`);
+  return m;
+}
+function palm(): Model {
+  const m = new Model(), F = ['#4CAF50', '#388E3C', '#7CCB5B'];
+  for (let y = 0; y < 20; y++) { const x = 8 + Math.round(Math.sin(y / 7) * 2); box(m, x, x + 1, y, y, 3, 4, y % 3 === 0 ? '#8B5A2B' : '#A9743F'); }
+  const tx = 8 + Math.round(Math.sin(19 / 7) * 2), ty = 20;
+  box(m, tx - 1, tx + 2, ty, ty + 1, 2, 5, (x, y, z) => pickC(F, x, y, z));
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]] as const)
+    for (let k = 1; k <= 7; k++) {
+      const x = tx + dx * k, z = 3 + dz * Math.ceil(k / 2), y = ty + 1 - Math.floor((k * k) / 12);
+      m.set(x, y, z, pickC(F, x, y, z)); m.set(x, y, z + 1, pickC(F, x, y, z + 1));
+    }
+  for (const x of [tx, tx + 1]) m.set(x, ty - 1, 1, '#6E4420');
+  return m;
+}
+function cloudM(): Model {
+  const m = new Model(), W = ['#FFFFFF', '#F4F8FC'];
+  box(m, 0, 17, 0, 2, 0, 5, (x, y, z) => pickC(W, x, y, z));
+  box(m, 3, 11, 3, 4, 1, 4, (x, y, z) => pickC(W, x, y, z));
+  return m;
+}
+function apple(): Model {
+  const m = new Model();
+  m.ell(4.5, 4.5, 4.5, 4.6, 4.4, 4.6, (x, y, z) => (x <= 2 && y >= 5 && z <= 2 ? '#FF7A7A' : pickC(['#E63946', '#D62F3C', '#E84855'], x, y, z)));
+  box(m, 4, 4, 9, 10, 4, 4, '#6B4423'); box(m, 5, 6, 10, 10, 4, 4, '#2BB673'); m.set(6, 11, 4, '#2BB673');
+  return m;
+}
+function house(): Model {
+  const m = new Model();
+  box(m, 0, 15, 0, 9, 0, 9, (x, y, z) => (y === 0 ? '#7A7A7A' : pickC(['#F2CC8F', '#E9BF7C', '#F6D7A3'], x, y, z)));
+  for (let k = 0; k < 6; k++) box(m, -1 + k, 16 - k, 10 + k, 10 + k, -1, 10, (x, y, z) => pickC(['#C1121F', '#A50E19', '#D2232F'], x, y, z));
+  box(m, 6, 9, 1, 6, -1, -1, '#8B5A2B'); m.set(8, 3, -2, '#FFD166');
+  for (const x0 of [1, 11]) { box(m, x0, x0 + 3, 5, 7, -1, -1, '#9ED8FF'); m.set(x0, 7, -1, '#FFFFFF'); }
+  return m;
+}
+function car(): Model {
+  const m = new Model(), R = ['#E63946', '#D62F3C'];
+  box(m, 0, 19, 2, 6, 0, 8, (x, y, z) => (y === 2 ? '#8F1D27' : pickC(R, x, y, z)));
+  box(m, 5, 14, 7, 10, 1, 7, (x, y, z) => ((z === 1 || x === 5) && y >= 8 && x !== 14 && x !== 9 ? '#9ED8FF' : pickC(R, x, y, z)));
+  for (const x0 of [2, 14]) for (const z of [-1, 9]) box(m, x0, x0 + 3, 0, 3, z, z, (x, y) => (x === x0 + 1 || x === x0 + 2) && (y === 1 || y === 2) ? '#9E9E9E' : '#1E1E1E');
+  m.set(0, 5, 1, '#FFE066'); m.set(0, 5, 7, '#FFE066'); m.set(19, 5, 1, '#FF5D5D'); m.set(19, 5, 7, '#FF5D5D');
+  return m;
+}
+
 // ===== الجدول =====
 type Def = { k: number; make: () => Model; noise?: boolean };
 const ANIMALS: Record<string, Def> = {
@@ -373,7 +440,9 @@ const ANIMALS: Record<string, Def> = {
   '🦆': { k: 1, make: duck }, '🐤': { k: 0.62, make: chick }, '🐦': { k: 0.78, make: bird }, '🐝': { k: 0.95, make: bee },
   '🦗': { k: 0.9, make: hopper }, '🐈': { k: 0.85, make: cat }, '🐇': { k: 0.95, make: rabbit }, '🐢': { k: 0.8, make: turtle },
   '🐟': { k: 0.6, make: fish }, '🐔': { k: 0.9, make: () => hen(false) }, '🐓': { k: 1, make: () => hen(true) },
-  '🐄': { k: 1.05, make: cow }, '🐘': { k: 0.9, make: elephant }, '🐪': { k: 1, make: camel },
+  '🐄': { k: 1.05, make: cow },
+  '🌳': { k: 1, make: tree, noise: true }, '🌴': { k: 1.2, make: palm }, '☁️': { k: 0.55, make: cloudM },
+  '🍎': { k: 0.72, make: apple }, '🏠': { k: 1, make: house }, '🚗': { k: 0.8, make: car }, '🐘': { k: 0.9, make: elephant }, '🐪': { k: 1, make: camel },
 };
 const PEOPLE: Record<string, Kind> = { '👦': 'boy', '👧': 'girl', '👩': 'mom', '👨': 'dad', '👴': 'grandpa', '👩‍🏫': 'teacher', '🧒': 'kid' };
 const FACES: Record<string, [Expr, boolean]> = {
